@@ -378,10 +378,10 @@ async function walkTo(page: Page, x: number, z: number) {
 }
 
 test("parcours complet : les quatre enigmes et la finale par les seules commandes", async ({ browser }) => {
-  test.setTimeout(1_200_000);
+  test.setTimeout(900_000);
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
-    viewport: { width: 640, height: 360 },
+    viewport: { width: 480, height: 270 },
   });
   const page = await context.newPage();
   const errors: string[] = [];
