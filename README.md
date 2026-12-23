@@ -1,0 +1,86 @@
+# L'Horloger de Minuit
+
+**Un diorama 3D de village suspendu deux secondes avant minuit, à remettre en marche quartier par quartier.**
+
+Joue sur : [games.hylst.fr/horloger-de-minuit/](https://games.hylst.fr/horloger-de-minuit/)
+
+Le village est figé à 23:59:58. Quatre sceaux de glace retiennent l'aiguille de la grande horloge. Promenez l'Horloger dans les ruelles, ouvrez la Bulle Chronos autour des mécanismes et rembobinez ou avancez l'instant pour résoudre les quatre scènes, puis remontez le mécanisme au sommet de la tour.
+
+## Comment jouer
+
+- Approchez-vous d'un quartier : la vignette de narration indique le mécanisme à réveiller.
+- Maintenez Espace (ou activez le bouton Bulle sur mobile) pour ouvrir la Bulle Chronos autour de l'Horloger.
+- Maintenez D ou la flèche droite pour avancer l'instant, Q ou la flèche gauche pour le rembobiner. Maj ralentit le réglage.
+- Posez le Sablier d'Ancre avec F pour figer un mécanisme dans la Bulle, puis déplacez la Bulle pour libérer le reste.
+- Chaque quartier résolu brise un sceau de glace. Une fois les quatre sceaux brisés, montez à la console de la tour et appuyez sur E pour lancer la séquence de minuit.
+- Le bouton Murmure du temps donne un indice après avoir observé un quartier un moment.
+
+## Contrôles
+
+| Action | Clavier et souris | Tactile |
+| --- | --- | --- |
+| Se déplacer | ZQSD, WASD ou flèches, ou clic sur le sol | Toucher le sol |
+| Tourner la caméra | Clic droit glissé ou A / E | Point de vue par défaut |
+| Zoom | Molette | Point de vue par défaut |
+| Bulle Chronos | Maintenir Espace | Bouton Bulle |
+| Avancer ou rembobiner | D / flèche droite, Q / flèche gauche | Boutons ◀ et ▶ maintenus |
+| Sablier d'Ancre | F ou clic molette | Bouton Sablier |
+| Remonter le mécanisme | E près de la console | Bouton Action |
+| Aide et son | H, M, boutons dédiés | Boutons dédiés |
+| Rejouer | Bouton Revivre l'instant | Bouton Revivre l'instant |
+
+## Structure
+
+```
+horloger-de-minuit-game-development/
+├── index.html               # Page unique, SEO complet et polices locales
+├── package.json
+├── vite.config.ts           # base /horloger-de-minuit/, single-file et Terser
+├── playwright.config.ts
+├── vitest.config.mts
+├── public/
+│   ├── favicon.png
+│   ├── apple-touch-icon.png
+│   ├── icon.webp
+│   ├── og-image.png
+│   └── fonts/               # Cinzel et Cormorant Garamond, licences OFL
+├── src/
+│   ├── App.tsx
+│   ├── main.tsx
+│   ├── index.css
+│   └── game/
+│       ├── GameEngine.js
+│       ├── GameEngine.d.ts
+│       ├── UIManager.js
+│       ├── Config.js
+│       ├── Config.test.ts
+│       ├── TemporalCausalityEngine.js
+│       ├── VillageDioramaBuilder.js
+│       ├── ClockTower.js
+│       ├── ClockmakerAvatar.js
+│       ├── QuarterNorth.js
+│       ├── QuarterEast.js
+│       ├── QuarterSouth.js
+│       ├── QuarterWest.js
+│       ├── Architecture.js
+│       ├── Characters.js
+│       ├── Procedural.js
+│       ├── ProceduralAudioSynth.js
+│       ├── Particles.js
+│       ├── TemporalVisuals.js
+│       ├── Sleigh.js
+│       └── ui.css
+├── e2e/                     # Tests Playwright et axe-core
+└── .github/workflows/ci.yml
+```
+
+## Développement
+
+```bash
+npm ci
+npm run dev        # serveur Vite local
+npm run typecheck
+npm test           # Vitest
+npm run build      # build single-file dans dist/
+npx playwright test  # nécessite Chromium (npx playwright install chromium)
+```

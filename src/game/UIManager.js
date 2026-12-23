@@ -1,0 +1,385 @@
+// @ts-nocheck
+// Interface : écran titre, montre à gousset animée (curseur temporel local + 4 engrenages de quartiers),
+// vignette de narration poétique, murmure du temps (indices) et séquence finale.
+import './ui.css';
+import { formatLocalTime } from './Config.js';
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
+function gearPoints(teeth, rOut, rIn) {
+  const pts = [];
+  const step = (Math.PI * 2) / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    for (const [da, r] of [[0, rIn], [0.18, rIn], [0.3, rOut], [0.62, rOut], [0.74, rIn]]) {
+      const ang = a + da * step;
+      pts.push((Math.cos(ang) * r).toFixed(2) + ',' + (Math.sin(ang) * r).toFixed(2));
+    }
+  }
+  return pts.join(' ');
+}
+
+function polar(cx, cy, r, deg) {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+}
+function arcPath(cx, cy, r, d0, d1) {
+  const [x0, y0] = polar(cx, cy, r, d0);
+  const [x1, y1] = polar(cx, cy, r, d1);
+  const large = Math.abs(d1 - d0) > 180 ? 1 : 0;
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+export class UIManager {
+  constructor(host, cb) {
+    this.host = host;
+    this.cb = cb;
+    this.last = {};
+    this.narrationText = '';
+    this.toastTimer = 0;
+    this.hintTimer = 0;
+    this.narrTimer = 0;
+    this.build();
+  }
+
+  build() {
+    const ui = document.createElement('div');
+    ui.className = 'hm-ui';
+    // ---- montre à gousset ----
+    let ticks = '';
+    for (let i = 0; i < 60; i++) {
+      const big = i % 5 === 0;
+      const [x0, y0] = polar(100, 100, 80, i * 6);
+      const [x1, y1] = polar(100, 100, big ? 72 : 76, i * 6);
+      ticks += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${big ? '#ffe39a' : '#9c7a2a'}" stroke-width="${big ? 2.2 : 1}"/>`;
+    }
+    let nums = '';
+    const rom = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+    for (let i = 0; i < 12; i++) {
+      const [x, y] = polar(100, 100, 62, i * 30);
+      nums += `<text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-family="Cinzel,Georgia,serif" fill="#e9c46a" opacity="0.9">${rom[i]}</text>`;
+    }
+    const gearPoly = gearPoints(11, 22, 17.5);
+    const mkGear = (id, letter, x, y) => `<div class="hm-gear" data-q="${id}" style="left:${x}px;top:${y}px"><svg viewBox="-24 -24 48 48"><polygon class="g-body" points="${gearPoly}"/><circle class="g-hole" r="9"/></svg><span>${letter}</span></div>`;
+    ui.innerHTML = `
+      <section class="hm-title" id="hm-title">
+        <div class="hm-title-inner">
+          <div class="hm-kicker">23 : 59 : 58</div>
+          <h1 class="hm-h1">L'HORLOGER<small>DE</small>MINUIT</h1>
+          <div class="hm-flourish"></div>
+          <p class="hm-sub">Un village retient son souffle, deux secondes avant le jour nouveau.<br/>Toi seul peux faire glisser l'instant.</p>
+          <button class="hm-enter" id="hm-enter">ENTRER DANS L'INSTANT</button>
+          <div class="hm-controls hm-glass hm-controls-keyboard">
+            <div><b>Z</b><b>Q</b><b>S</b><b>D</b> ou flèches : marcher · <b>Clic</b> sur le sol : s'y rendre</div>
+            <div><b>Clic droit</b>+glisser ou <b>A</b>/<b>E</b> : tourner · <b>Molette</b> : zoom</div>
+            <div><b>Espace</b> maintenu : Bulle Chronos · <b>D</b>/<b>→</b> avance · <b>Q</b>/<b>←</b> rembobine</div>
+            <div><b>F</b> ou clic molette : Sablier d'Ancre · <b>Maj</b> : réglage fin</div>
+          </div>
+          <div class="hm-controls-touch hm-glass">
+            <div><b>Toucher le sol</b> pour marcher</div>
+            <div><b>Bulle</b> ouvre la Bulle Chronos, puis <b>◀</b> / <b>▶</b> rembobinent ou avancent l'instant</div>
+            <div><b>Sablier</b> fige un lieu, <b>Action</b> remonte le mécanisme près de l'horloge</div>
+          </div>
+          <p class="hm-credits">Jeu imaginé et dirigé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés par IA, sons synthétisés en Web Audio.</p>
+        </div>
+      </section>
+      <div class="hm-hud" id="hm-hud">
+        <div class="hm-watch-wrap" id="hm-watchwrap">
+          <div class="hm-watch" id="hm-watch">
+            <svg viewBox="0 0 200 200">
+              <defs>
+                <linearGradient id="hm-gold-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset="0.45" stop-color="#e1a93a"/><stop offset="1" stop-color="#8a5c14"/></linearGradient>
+                <radialGradient id="hm-face-grad" cx="50%" cy="42%" r="60%"><stop offset="0" stop-color="#1c2f78"/><stop offset="0.7" stop-color="#0d1848"/><stop offset="1" stop-color="#070d2c"/></radialGradient>
+              </defs>
+              <rect x="93" y="-14" width="14" height="16" rx="3" fill="url(#hm-gold-grad)" stroke="#5a3c0c"/>
+              <circle cx="100" cy="-20" r="10" fill="none" stroke="url(#hm-gold-grad)" stroke-width="4"/>
+              <circle cx="100" cy="100" r="98" fill="url(#hm-gold-grad)" stroke="#4a3008" stroke-width="2"/>
+              <circle cx="100" cy="100" r="90" fill="none" stroke="#fff0b8" stroke-width="1.4" opacity="0.7"/>
+              <circle cx="100" cy="100" r="86" fill="url(#hm-face-grad)" stroke="#4a3008" stroke-width="2"/>
+              ${ticks}${nums}
+              <path id="hm-arc-bg" d="${arcPath(100, 100, 50, 300, 360)}" fill="none" stroke="#6b5420" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+              <path id="hm-arc" d="${arcPath(100, 100, 50, 300, 300.1)}" fill="none" stroke="#ffd36a" stroke-width="5" stroke-linecap="round"/>
+              <g transform="rotate(354 100 100)"><line x1="100" y1="100" x2="100" y2="40" stroke="#c99a3a" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/></g>
+              <g transform="rotate(359.6 100 100)"><line x1="100" y1="100" x2="100" y2="58" stroke="#c99a3a" stroke-width="4.4" stroke-linecap="round" opacity="0.55"/></g>
+              <g id="hm-hand" transform="rotate(300 100 100)"><line x1="100" y1="112" x2="100" y2="26" stroke="#fff0b8" stroke-width="2.2" stroke-linecap="round"/><circle cx="100" cy="26" r="3.6" fill="#ffd36a"/></g>
+              <circle cx="100" cy="100" r="6" fill="url(#hm-gold-grad)" stroke="#4a3008"/>
+              <ellipse cx="72" cy="52" rx="36" ry="14" fill="#fff" opacity="0.07" transform="rotate(-30 72 52)"/>
+            </svg>
+          </div>
+          ${mkGear('north', 'N', 198, 56)}${mkGear('east', 'E', 198, 196)}${mkGear('south', 'S', 52, 196)}${mkGear('west', 'O', 52, 56)}
+          <div class="hm-digital" id="hm-digital">23:59:58<small id="hm-dlabel">le village est en stase</small></div>
+        </div>
+        <div class="hm-topright">
+          <div class="hm-row">
+            <button class="hm-btn" id="hm-hint">MURMURE DU TEMPS · INDICE</button>
+            <button class="hm-btn round" id="hm-mute" type="button" title="Son" aria-label="Couper le son"><svg id="hm-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+          </div>
+          <div class="hm-hintcard hm-glass" id="hm-hintcard"></div>
+        </div>
+        <div class="hm-toast hm-glass" id="hm-toast"></div>
+        <div class="hm-prompt hm-glass" id="hm-prompt"></div>
+        <div class="hm-narration hm-glass" id="hm-narr"></div>
+        <button class="hm-helphint" id="hm-helphint" type="button" aria-expanded="false">H : commandes</button>
+        <div class="hm-help hm-glass" id="hm-help">
+          <span class="hm-key">ZQSD</span> marcher · <span class="hm-key">Clic</span> aller<br/>
+          <span class="hm-key">A</span><span class="hm-key">E</span> / clic droit : tourner · <span class="hm-key">Molette</span> zoom<br/>
+          <span class="hm-key">Espace</span> bulle · <span class="hm-key">D</span> avance · <span class="hm-key">Q</span> rembobine<br/>
+          <span class="hm-key">Maj</span> réglage fin · <span class="hm-key">F</span> sablier<br/>
+          Tactile : toucher le sol, <span class="hm-key">Bulle</span>, <span class="hm-key">◀</span> / <span class="hm-key">▶</span>, <span class="hm-key">Sablier</span>, <span class="hm-key">Action</span>
+        </div>
+      </div>
+      <div class="hm-touch" id="hm-touch" role="group" aria-label="Commandes tactiles">
+        <button class="hm-touch-btn hm-touch-main" id="hm-touch-bubble" type="button" aria-pressed="false">Bulle</button>
+        <button class="hm-touch-btn" id="hm-touch-rewind" type="button" aria-label="Rembobiner le temps">◀</button>
+        <button class="hm-touch-btn" id="hm-touch-advance" type="button" aria-label="Avancer le temps">▶</button>
+        <button class="hm-touch-btn" id="hm-touch-hourglass" type="button">Sablier</button>
+        <button class="hm-touch-btn hm-touch-action" id="hm-touch-action" type="button" aria-label="Remonter le mécanisme" hidden>Action</button>
+      </div>
+      <div class="hm-bars" id="hm-bars"></div>
+      <div class="hm-cutmsg" id="hm-cutmsg"></div>
+      <div class="hm-finale" id="hm-finale">
+        <div class="hm-roman" id="hm-roman"></div>
+        <div class="hm-final-text" id="hm-final-text">Minuit est passé. Le temps reprend sa danse…<br/>Joyeux Noël, Horloger.</div>
+        <div class="hm-final-actions" id="hm-final-actions">
+          <button class="hm-btn" id="hm-flaner" type="button" style="opacity:1">FLÂNER DANS LE VILLAGE</button>
+          <button class="hm-btn" id="hm-replay" type="button" style="opacity:1">REVIVRE L'INSTANT</button>
+        </div>
+        <div class="hm-final-credits">Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés par IA, sons synthétisés en Web Audio.</div>
+      </div>`;
+    this.host.appendChild(ui);
+    this.ui = ui;
+    const q = (id) => ui.querySelector('#' + id);
+    this.el = {
+      title: q('hm-title'),
+      enter: q('hm-enter'),
+      hud: q('hm-hud'),
+      watch: q('hm-watch'),
+      hand: q('hm-hand'),
+      arc: q('hm-arc'),
+      digital: q('hm-digital'),
+      dlabel: q('hm-dlabel'),
+      hint: q('hm-hint'),
+      mute: q('hm-mute'),
+      touch: q('hm-touch'),
+      touchBubble: q('hm-touch-bubble'),
+      touchAction: q('hm-touch-action'),
+      hintcard: q('hm-hintcard'),
+      toast: q('hm-toast'),
+      prompt: q('hm-prompt'),
+      narr: q('hm-narr'),
+      help: q('hm-help'),
+      helphint: q('hm-helphint'),
+      bars: q('hm-bars'),
+      cutmsg: q('hm-cutmsg'),
+      finale: q('hm-finale'),
+      roman: q('hm-roman'),
+      finalText: q('hm-final-text'),
+      finalActions: q('hm-final-actions'),
+    };
+    this.gears = {};
+    ui.querySelectorAll('.hm-gear').forEach((g) => (this.gears[g.dataset.q] = g));
+    // le nœud texte de l'affichage numérique
+    this.digitalNode = this.el.digital.firstChild;
+    this.el.enter.addEventListener('click', () => this.cb.onStart && this.cb.onStart());
+    this.el.hint.addEventListener('click', () => this.cb.onHint && this.cb.onHint());
+    this.el.mute.addEventListener('click', () => this.cb.onMute && this.cb.onMute());
+    this.el.helphint.addEventListener('click', () => this.toggleHelp());
+    this.el.touchBubble.addEventListener('click', () => {
+      const on = this.el.touchBubble.getAttribute('aria-pressed') !== 'true';
+      this.setTouchBubble(on);
+      if (this.cb.onTouchBubble) this.cb.onTouchBubble(on);
+    });
+    const holdDir = (id, dir) => {
+      const btn = q(id);
+      const start = (e) => {
+        e.preventDefault();
+        btn.classList.add('on');
+        if (this.cb.onTouchDir) this.cb.onTouchDir(dir);
+      };
+      const stop = () => {
+        btn.classList.remove('on');
+        if (this.cb.onTouchDir) this.cb.onTouchDir(0);
+      };
+      btn.addEventListener('pointerdown', (e) => {
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch (err) {
+          void err;
+        }
+        start(e);
+      });
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointercancel', stop);
+      btn.addEventListener('lostpointercapture', stop);
+      btn.addEventListener('keydown', (e) => {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e);
+      });
+      btn.addEventListener('keyup', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') stop();
+      });
+    };
+    holdDir('hm-touch-rewind', -1);
+    holdDir('hm-touch-advance', 1);
+    q('hm-touch-hourglass').addEventListener('click', () => this.cb.onTouchHourglass && this.cb.onTouchHourglass());
+    this.el.touchAction.addEventListener('click', () => this.cb.onTouchAction && this.cb.onTouchAction());
+    q('hm-flaner').addEventListener('click', () => {
+      this.el.finale.classList.remove('on');
+    });
+    q('hm-replay').addEventListener('click', () => this.cb.onReplay && this.cb.onReplay());
+  }
+
+  /* ----- états ----- */
+  hideTitle() {
+    this.el.title.classList.add('hidden');
+    this.el.hud.classList.add('on');
+    this.el.touch.classList.add('on');
+    this.el.title.style.pointerEvents = 'none';
+    this.el.enter.style.pointerEvents = 'none';
+    setTimeout(() => (this.el.title.style.display = 'none'), 1800);
+  }
+
+  setMuted(m) {
+    this.el.mute.setAttribute('aria-label', m ? 'Activer le son' : 'Couper le son');
+    this.el.mute.innerHTML = m
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  }
+
+  toggleHelp() {
+    const open = this.el.help.classList.toggle('show');
+    this.el.helphint.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  setTouchBubble(on) {
+    const btn = this.el.touchBubble;
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('on', !!on);
+  }
+
+  setActionAvailable(on) {
+    const btn = this.el.touchAction;
+    if (!btn || this.last.actionAvailable === on) return;
+    this.last.actionAvailable = on;
+    btn.hidden = !on;
+  }
+
+  setHintReady(ready) {
+    if (this.last.hintReady === ready) return;
+    this.last.hintReady = ready;
+    this.el.hint.classList.toggle('ready', ready);
+  }
+
+  showHint(text, ms = 11000) {
+    this.el.hintcard.textContent = text;
+    this.el.hintcard.classList.add('show');
+    clearTimeout(this.hintTimer);
+    this.hintTimer = setTimeout(() => this.el.hintcard.classList.remove('show'), ms);
+  }
+
+  setNarration(text) {
+    if (text === this.narrationText) return;
+    this.narrationText = text;
+    clearTimeout(this.narrTimer);
+    if (!text) {
+      this.el.narr.classList.remove('show');
+      return;
+    }
+    // fondu croisé doux
+    this.el.narr.classList.remove('show');
+    this.narrTimer = setTimeout(() => {
+      this.el.narr.textContent = text;
+      this.el.narr.classList.add('show');
+    }, 380);
+  }
+
+  toast(text, ms = 3400) {
+    const t = this.el.toast;
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+  }
+
+  setPrompt(html) {
+    if (this.last.prompt === html) return;
+    this.last.prompt = html;
+    if (html) this.el.prompt.innerHTML = html;
+    this.el.prompt.classList.toggle('show', !!html);
+  }
+
+  cutscene(on, text = '') {
+    this.el.bars.classList.toggle('on', on);
+    this.el.cutmsg.textContent = text || this.el.cutmsg.textContent;
+    this.el.cutmsg.classList.toggle('show', on && !!text);
+  }
+
+  setGear(id, on) {
+    const g = this.gears[id];
+    if (g) g.classList.toggle('on', on);
+  }
+
+  /* ----- finale ----- */
+  finaleStart() {
+    this.el.finale.classList.add('on');
+    this.el.help.classList.remove('show');
+  }
+  finaleCount(n) {
+    this.el.roman.textContent = ROMAN[Math.min(11, n - 1)];
+    this.el.roman.classList.remove('pulse');
+    void this.el.roman.offsetWidth;
+    this.el.roman.classList.add('pulse');
+  }
+  finaleEnd() {
+    this.el.roman.textContent = 'MINUIT';
+    this.el.finalText.classList.add('show');
+    this.el.finalActions.classList.add('show');
+  }
+
+  /**
+   * Mise à jour par frame.
+   * s : { bubble, localT, label, count, hourglass, solved[4], timeFrozen }
+   */
+  update(s) {
+    const L = this.last;
+    if (s.bubble !== L.bubble) {
+      L.bubble = s.bubble;
+      this.el.watch.classList.toggle('active', s.bubble);
+    }
+    const showLocal = s.bubble && s.localT != null;
+    if (showLocal) {
+      const t = Math.round(s.localT * 1000) / 1000;
+      if (L.mode !== 'local' || t !== L.t) {
+        L.mode = 'local';
+        L.t = t;
+        const ang = 300 + 60 * t;
+        this.el.hand.setAttribute('transform', `rotate(${ang.toFixed(2)} 100 100)`);
+        this.el.arc.setAttribute('d', arcPath(100, 100, 50, 300, Math.max(300.2, ang)));
+        this.digitalNode.nodeValue = formatLocalTime(t);
+      }
+      const lab = s.label + (s.count > 1 ? ` · ${s.count} objets` : '');
+      if (lab !== L.label) {
+        L.label = lab;
+        this.el.dlabel.textContent = lab;
+      }
+    } else {
+      const mode = s.final ? 'final' : s.bubble ? 'empty' : 'stase';
+      if (L.mode !== mode) {
+        L.mode = mode;
+        L.label = null;
+        this.el.hand.setAttribute('transform', mode === 'final' ? 'rotate(360 100 100)' : 'rotate(300 100 100)');
+        this.el.arc.setAttribute('d', arcPath(100, 100, 50, 300, mode === 'final' ? 360 : 300.2));
+        this.digitalNode.nodeValue = mode === 'final' ? '00:00:00' : '23:59:58';
+        this.el.dlabel.textContent = mode === 'final' ? 'le temps danse à nouveau' : mode === 'empty' ? 'rien dans la bulle' : 'le village est en stase';
+      }
+    }
+    const ids = ['north', 'east', 'south', 'west'];
+    for (let i = 0; i < 4; i++) {
+      const v = !!s.solved[i];
+      if (L['g' + i] !== v) {
+        L['g' + i] = v;
+        this.setGear(ids[i], v);
+      }
+    }
+  }
+}
