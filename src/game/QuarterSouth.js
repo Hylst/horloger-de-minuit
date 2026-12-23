@@ -443,5 +443,15 @@ export function buildSouthQuarter(world) {
       snowball.done = true;
     }
   };
+  q.restoreSolved = () => {
+    q.solved = true;
+    q.announced = true;
+    father.t = 1;
+    snowball.t = 1;
+    father.done = true;
+    snowball.done = true;
+    world.temporal.evaluateAll(0);
+    steamDone = true;
+  };
   return q;
 }

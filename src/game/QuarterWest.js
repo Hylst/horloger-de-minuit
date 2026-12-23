@@ -367,5 +367,15 @@ export function buildWestQuarter(world) {
     dialGlow.material.opacity = q.solved ? 0.8 : 0.3 + (registry.length ? 0.25 : 0);
   };
   q.progress = () => registry.length;
+  q.restoreSolved = () => {
+    q.solved = true;
+    q.announced = true;
+    for (let i = 0; i < 3; i++) {
+      autos[i].t = 0.78;
+      autos[i].done = true;
+      prevT[i] = 0.78;
+    }
+    world.temporal.evaluateAll(0);
+  };
   return q;
 }

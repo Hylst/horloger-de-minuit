@@ -14,6 +14,8 @@ import { ClockmakerAvatar } from './ClockmakerAvatar.js';
 import { ProceduralAudioSynth } from './ProceduralAudioSynth.js';
 import { UIManager } from './UIManager.js';
 import { pointScale } from './Particles.js';
+import { clearProgress, readSave, updateSettings as patchSaveSettings, withSolved, writeSave } from './storage.js';
+import { resolveQuality } from './quality.js';
 
 /* ---------- Tilt-Shift + étalonnage chaleureux + vignettage ---------- */
 const TiltShiftShader = {
@@ -102,6 +104,10 @@ export class GameEngine {
     this.prevBubble = false;
     this.promptOn = false;
     this.finaleCinematic = 0;
+    this.save = readSave();
+    this.restored = false;
+    this.blurScale = 1;
+    this.lastQuarterId = null;
     this._v = new THREE.Vector3();
     this._ray = new THREE.Raycaster();
     this._ndc = new THREE.Vector2();
@@ -111,6 +117,7 @@ export class GameEngine {
 
   /* ============================ INIT ============================ */
   init() {
+    this.save = readSave();
     const host = this.container;
     host.classList.add('hm-root');
     const canvas = document.createElement('canvas');
@@ -135,16 +142,25 @@ export class GameEngine {
 
     // modules
     this.audio = new ProceduralAudioSynth();
+    this.audio.setVolumes(this.save.settings.music, this.save.settings.sfx, this.save.settings.muted);
+    this.audio.setProgress(this.save.solved.length);
     this.temporal = new TemporalCausalityEngine(this.scene);
     this.hooks = this.makeHooks();
     this.world = new VillageDioramaBuilder(this.scene, this.temporal, this.hooks);
     this.avatar = new ClockmakerAvatar(this.scene, this.world);
     this.avatar.onStep = () => this.audio.footstep();
     this.ui = new UIManager(host, {
-      onStart: () => this.start(),
+      onStart: () => this.start(false),
+      onStartFree: () => this.start(true),
       onHint: () => this.requestHint(),
       onMute: () => this.toggleMute(),
-      onReplay: () => window.location.reload(),
+      onSettings: (patch) => this.applySettings(patch),
+      onCamera: (action) => this.touchCamera(action),
+      onReplay: () => {
+        this.save = clearProgress(this.save);
+        writeSave(this.save);
+        window.location.reload();
+      },
       onTouchBubble: (on) => {
         if (!this.canUsePowers()) {
           this.touch.bubble = false;
@@ -172,6 +188,9 @@ export class GameEngine {
     composer.addPass(this.tilt);
     composer.addPass(new OutputPass());
     this.composer = composer;
+    this.ui.setSettings(this.save.settings);
+    this.ui.setFreeModeAvailable(this.save.finished);
+    this.applyQuality(this.save.settings.quality, false);
 
     this.onResize = this.onResize.bind(this);
     window.addEventListener('resize', this.onResize);
@@ -198,6 +217,9 @@ export class GameEngine {
         this.ui.toast('Là-haut, un traîneau traverse la nuit étoilée…', 5000);
       },
       finaleDone: () => {
+        this.save = { ...this.save, finished: true };
+        writeSave(this.save);
+        this.ui.setFreeModeAvailable(true);
         this.ui.finaleEnd();
         this.audio.celebration();
       },
@@ -230,8 +252,12 @@ export class GameEngine {
       if (k === ' ' || k.startsWith('Arrow')) e.preventDefault();
       this.keys.add(k);
       if (e.repeat) return;
+      if (k === 'Escape' && this.ui.settingsOpen) {
+        this.ui.toggleSettings(false);
+        return;
+      }
       if (this.state === GameState.TITLE_MACRO) {
-        if (k === 'Enter') this.start();
+        if (k === 'Enter') this.start(false);
         return;
       }
       if (k === 'f') this.useHourglass();
@@ -350,7 +376,7 @@ export class GameEngine {
   }
 
   /* ============================ ACTIONS ============================ */
-  async start() {
+  async start(free = false) {
     if (this.state !== GameState.TITLE_MACRO) return;
     try {
       await this.audio.init();
@@ -364,6 +390,16 @@ export class GameEngine {
     this.ui.hideTitle();
     this.canvas.focus({ preventScroll: true });
     this.cam.tDist = 66;
+    if (!this.restored) {
+      this.restored = true;
+      const ids = free ? ['north', 'east', 'south', 'west'] : this.save.solved;
+      if (ids.length) this.restoreSolved(ids);
+      if (free) this.ui.toast('Minuit libre : le village danse déjà, flâne où tu veux.', 6000);
+      else if (ids.length) {
+        const n = ids.length;
+        this.ui.toast(`Reprise : ${n} sceau${n > 1 ? 'x' : ''} déjà brisé${n > 1 ? 's' : ''}.`, 6000);
+      }
+    }
     clearTimeout(this.startToastTimer);
     this.startToastTimer = setTimeout(() => {
       if (this.state === GameState.PLAYING) {
@@ -379,8 +415,58 @@ export class GameEngine {
   }
 
   toggleMute() {
-    this.audio.setMuted(!this.audio.muted);
-    this.ui.setMuted(this.audio.muted);
+    this.applySettings({ muted: !this.save.settings.muted });
+  }
+
+  applySettings(patch) {
+    const beforeQuality = this.save.settings.quality;
+    this.save = patchSaveSettings(this.save, patch);
+    writeSave(this.save);
+    this.audio.setVolumes(this.save.settings.music, this.save.settings.sfx, this.save.settings.muted);
+    this.ui.setSettings(this.save.settings);
+    if (this.save.settings.quality !== beforeQuality) this.applyQuality(this.save.settings.quality);
+  }
+
+  applyQuality(quality, resize = true) {
+    const nav = typeof navigator !== 'undefined' ? navigator : {};
+    const connection = nav.connection || {};
+    const preset = resolveQuality(quality, {
+      hardwareConcurrency: nav.hardwareConcurrency,
+      deviceMemory: nav.deviceMemory,
+      saveData: connection.saveData,
+    });
+    this.quality = preset;
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap);
+    this.blurScale = preset.blurScale;
+    if (this.renderer) {
+      this.renderer.shadowMap.enabled = preset.shadows;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (this.bloom) this.bloom.enabled = preset.bloom;
+    if (resize) this.onResize();
+  }
+
+  restoreSolved(ids) {
+    const order = ['north', 'east', 'south', 'west'];
+    order.forEach((id, idx) => {
+      if (!ids.includes(id)) return;
+      const q = this.world.quarters[idx];
+      if (q && q.restoreSolved) q.restoreSolved();
+      this.solvedFlags[idx] = true;
+      this.world.tower.breakSeal(idx, true);
+    });
+    const count = this.solvedFlags.filter(Boolean).length;
+    this.audio.setProgress(count);
+    if (this.allSolved()) this.world.tower.setConsoleReady(true);
+  }
+
+  touchCamera(action) {
+    if (this.state === GameState.TITLE_MACRO) return;
+    if (action === 'left') this.cam.tYaw += 0.35;
+    else if (action === 'right') this.cam.tYaw -= 0.35;
+    else if (action === 'in') this.cam.tDist = clamp(this.cam.tDist * 0.85, 7, 72);
+    else if (action === 'out') this.cam.tDist = clamp(this.cam.tDist * 1.18, 7, 72);
+    this.finaleCinematic = 0;
   }
 
   useHourglass() {
@@ -449,6 +535,9 @@ export class GameEngine {
   onQuarterSolved(q, idx) {
     q.announced = true;
     this.solvedFlags[idx] = true;
+    this.save = withSolved(this.save, q.id);
+    writeSave(this.save);
+    this.audio.setProgress(this.save.solved.length);
     const count = this.solvedFlags.filter(Boolean).length;
     this.state = GameState.PUZZLE_SOLVED_CUTSCENE;
     this.mouse.bubble = false;
@@ -582,6 +671,14 @@ export class GameEngine {
     }
     if (this.state === GameState.PUZZLE_SOLVED_CUTSCENE) this.updateCutscene(dt);
 
+    // ---- ambiance du quartier ----
+    const nearQuarter = playing ? this.currentQuarter() : null;
+    const quarterId = nearQuarter ? nearQuarter.id : 'center';
+    if (quarterId !== this.lastQuarterId) {
+      this.lastQuarterId = quarterId;
+      this.audio.setQuarter(quarterId);
+    }
+
     // ---- narration / indices / invite ----
     this.updateNarration(dt);
     this.updatePrompt();
@@ -698,7 +795,7 @@ export class GameEngine {
     }
     // tilt-shift : plus marqué en macro
     const u = this.tilt.uniforms;
-    u.uBlur.value = lerp(1.35, lerp(1.25, 0.8, smoothstep(10, 52, cam.dist)), ease);
+    u.uBlur.value = lerp(1.35, lerp(1.25, 0.8, smoothstep(10, 52, cam.dist)), ease) * this.blurScale;
     u.uFocus.value = lerp(0.46, 0.5, ease);
     u.uVignette.value = lerp(0.8, 0.6, ease);
   }

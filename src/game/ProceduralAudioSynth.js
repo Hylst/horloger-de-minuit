@@ -7,10 +7,35 @@ const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
 // Berceuse céleste en Ré majeur (16 notes), jouée telle quelle en avant, note par note à rebours en rembobinage.
 const MELODY = [78, 81, 85, 86, 85, 81, 78, 74, 76, 79, 83, 81, 79, 76, 73, 74];
 
+export const QUARTER_TONES = Object.freeze({
+  center: 98,
+  north: 110,
+  east: 146.83,
+  south: 130.81,
+  west: 164.81,
+});
+
+export function quarterToneFrequency(id) {
+  return QUARTER_TONES[id] || QUARTER_TONES.center;
+}
+
+/** Pas de la boite a musique : s'accelere doucement a mesure que les sceaux cedent. */
+export function musicStepSeconds(progress, mag = 1) {
+  const p = Math.max(0, Math.min(4, Number(progress) || 0));
+  const raw = Number(mag);
+  const m = Number.isFinite(raw) && raw > 0 ? Math.max(0.25, Math.min(1, raw)) : 1;
+  return 0.22 / m / (1 + 0.07 * p);
+}
+
 export class ProceduralAudioSynth {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.musicVolume = 0.7;
+    this.sfxVolume = 0.85;
+    this.progress = 0;
+    this.quarter = null;
+    this.quarterPad = null;
     this.mode = 0;
     this.melodyPos = 0;
     this.nextStep = 0;
@@ -44,8 +69,12 @@ export class ProceduralAudioSynth {
     this.reverb.connect(this.reverbGain);
     this.reverbGain.connect(this.master);
     this.sfx = ctx.createGain();
+    this.sfx.gain.value = this.sfxVolume;
     this.sfx.connect(this.master);
     this.sfx.connect(this.reverb);
+    this.music = ctx.createGain();
+    this.music.gain.value = this.musicVolume;
+    this.music.connect(this.master);
     this.dry = ctx.createGain();
     this.dry.connect(this.master);
     this.tickBus = ctx.createBiquadFilter();
@@ -57,6 +86,7 @@ export class ProceduralAudioSynth {
     this.noiseBuf = this._pinkNoise(4);
     this._wind();
     this._purr();
+    this._quarterPad();
     this.nextPend = ctx.currentTime + 1.0;
     if (ctx.state === 'suspended') await ctx.resume();
     this.ready = true;
@@ -134,7 +164,7 @@ export class ProceduralAudioSynth {
     lp.connect(bp);
     bp.connect(g2);
     g2.connect(this.windGain);
-    this.windGain.connect(this.master);
+    this.windGain.connect(this.music);
     src.start();
   }
 
@@ -163,7 +193,7 @@ export class ProceduralAudioSynth {
     o2.connect(am);
     am.connect(lp);
     lp.connect(this.purrGain);
-    this.purrGain.connect(this.master);
+    this.purrGain.connect(this.music);
     o.start();
     o2.start();
     lfo.start();
@@ -222,10 +252,11 @@ export class ProceduralAudioSynth {
   _boxForward(midi, t0, vel = 1) {
     const f = mtof(midi);
     const b = { from: 1.006, time: 0.04 };
-    this._tone(f, t0, 1.5, { gain: 0.15 * vel, attack: 0.003, bend: b });
-    this._tone(f * 2, t0, 0.8, { gain: 0.055 * vel, attack: 0.003 });
-    this._tone(f * 4.01, t0, 0.35, { gain: 0.03 * vel, attack: 0.002 }); // harmonique cristalline
-    this._tone(f * 5.93, t0, 0.18, { gain: 0.012 * vel, attack: 0.002 });
+    this._tone(f, t0, 1.5, { gain: 0.15 * vel, attack: 0.003, bend: b, dest: this.music });
+    this._tone(f * 2, t0, 0.8, { gain: 0.055 * vel, attack: 0.003, dest: this.music });
+    this._tone(f * 4.01, t0, 0.35, { gain: 0.03 * vel, attack: 0.002, dest: this.music }); // harmonique cristalline
+    this._tone(f * 5.93, t0, 0.18, { gain: 0.012 * vel, attack: 0.002, dest: this.music });
+    if (this.progress >= 2) this._tone(f * 1.5, t0 + 0.03, 1.1, { gain: 0.02 * vel, attack: 0.004, dest: this.music });
   }
 
   _boxReverse(midi, t0, vel = 1) {
@@ -237,7 +268,7 @@ export class ProceduralAudioSynth {
     lp.type = 'lowpass';
     lp.frequency.setValueAtTime(500, t0);
     lp.frequency.exponentialRampToValueAtTime(7000, t0 + D);
-    lp.connect(this.sfx);
+    lp.connect(this.music);
     const mk = (mul, gain) => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
@@ -308,7 +339,7 @@ export class ProceduralAudioSynth {
         this._tick(this.nextTick, mode, this.tickFlip);
         this.nextTick += tickDt;
       }
-      const stepDt = 0.22 / mag;
+      const stepDt = musicStepSeconds(this.progress, mag);
       while (this.nextStep < now + 0.1) {
         this._melodyStep(this.nextStep, mode);
         this.nextStep += stepDt;
@@ -452,10 +483,54 @@ export class ProceduralAudioSynth {
     }
   }
 
+  _quarterPad() {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = quarterToneFrequency(this.quarter || 'center');
+    const gain = ctx.createGain();
+    gain.gain.value = 0.032;
+    osc.connect(gain);
+    gain.connect(this.music);
+    osc.start();
+    this.quarterPad = { osc, gain };
+  }
+
+  setQuarter(id) {
+    const next = id || 'center';
+    if (this.quarter === next) return;
+    this.quarter = next;
+    if (this.quarterPad && this.ctx) {
+      this.quarterPad.osc.frequency.setTargetAtTime(quarterToneFrequency(next), this.ctx.currentTime, 0.9);
+    }
+  }
+
+  setProgress(count) {
+    this.progress = Math.max(0, Math.min(4, Number(count) || 0));
+  }
+
+  setVolumes(music, sfx, muted = this.muted) {
+    this.musicVolume = Math.max(0, Math.min(1, Number(music)));
+    if (!Number.isFinite(this.musicVolume)) this.musicVolume = 0.7;
+    this.sfxVolume = Math.max(0, Math.min(1, Number(sfx)));
+    if (!Number.isFinite(this.sfxVolume)) this.sfxVolume = 0.85;
+    this.muted = !!muted;
+    this._applyVolumes();
+  }
+
+  _applyVolumes() {
+    if (!this.master || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(this.muted ? 0 : 0.85, now, 0.05);
+    if (this.music) this.music.gain.setTargetAtTime(this.musicVolume, now, 0.05);
+    if (this.sfx) this.sfx.gain.setTargetAtTime(this.sfxVolume, now, 0.05);
+  }
+
   dispose() {
     const ctx = this.ctx;
     this.ctx = null;
     this.ready = false;
+    this.quarterPad = null;
     if (ctx) {
       try {
         void ctx.close();
@@ -466,7 +541,7 @@ export class ProceduralAudioSynth {
   }
 
   setMuted(m) {
-    this.muted = m;
-    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05);
+    this.muted = !!m;
+    this._applyVolumes();
   }
 }

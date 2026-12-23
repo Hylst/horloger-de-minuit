@@ -455,5 +455,16 @@ export function buildNorthQuarter(world) {
       skater.done = true;
     }
   };
+  q.restoreSolved = () => {
+    q.solved = true;
+    q.announced = true;
+    millEnt.t = 0.2;
+    skater.t = 1;
+    millEnt.done = true;
+    skater.done = true;
+    world.temporal.evaluateAll(0);
+    handlePivot.rotation.z = -0.95;
+    knob.material = goldKnob;
+  };
   return q;
 }

@@ -336,6 +336,17 @@ export function buildEastQuarter(world) {
     chimGlow.material.opacity = (delivered / 3) * (0.55 + 0.2 * Math.sin(time * 3));
     if (!q.solved && delivered >= 3) q.solved = true;
   };
+  q.restoreSolved = () => {
+    q.solved = true;
+    q.announced = true;
+    catEnt.t = 0.5;
+    catEnt.done = true;
+    gifts.forEach((g) => {
+      g.t = 1;
+      g.done = true;
+    });
+    world.temporal.evaluateAll(0);
+  };
   return q;
 }
 

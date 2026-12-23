@@ -14,14 +14,16 @@ Le village est figé à 23:59:58. Quatre sceaux de glace retiennent l'aiguille d
 - Posez le Sablier d'Ancre avec F pour figer un mécanisme dans la Bulle, puis déplacez la Bulle pour libérer le reste.
 - Chaque quartier résolu brise un sceau de glace. Une fois les quatre sceaux brisés, montez à la console de la tour et appuyez sur E pour lancer la séquence de minuit.
 - Le bouton Murmure du temps donne un indice après avoir observé un quartier un moment.
+- Le bouton Réglages règle les volumes Musique et Effets séparément, coupe le son et choisit la qualité graphique Auto, Basse ou Haute. La progression (quartiers brisés) et les réglages sont sauvegardés localement dans une clé versionnée tolérante aux données abîmées ; Revivre l'instant efface la progression mais garde les réglages.
+- Après une première fin, le bouton Minuit libre rouvre le village entier avec les quatre sceaux déjà brisés.
 
 ## Contrôles
 
 | Action | Clavier et souris | Tactile |
 | --- | --- | --- |
 | Se déplacer | ZQSD, WASD ou flèches, ou clic sur le sol | Toucher le sol |
-| Tourner la caméra | Clic droit glissé ou A / E | Point de vue par défaut |
-| Zoom | Molette | Point de vue par défaut |
+| Tourner la caméra | Clic droit glissé ou A / E | Boutons ⟲ et ⟳ |
+| Zoom | Molette | Boutons + et − |
 | Bulle Chronos | Maintenir Espace | Bouton Bulle |
 | Avancer ou rembobiner | D / flèche droite, Q / flèche gauche | Boutons ◀ et ▶ maintenus |
 | Sablier d'Ancre | F ou clic molette | Bouton Sablier |
@@ -54,6 +56,10 @@ horloger-de-minuit-game-development/
 │       ├── UIManager.js
 │       ├── Config.js
 │       ├── Config.test.ts
+│       ├── storage.js
+│       ├── storage.test.ts
+│       ├── quality.js
+│       ├── quality.test.ts
 │       ├── TemporalCausalityEngine.js
 │       ├── VillageDioramaBuilder.js
 │       ├── ClockTower.js

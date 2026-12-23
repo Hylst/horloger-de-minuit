@@ -7,6 +7,9 @@
 - **Séquence de minuit** : les quatre sceaux brisés libèrent la console de la tour et une finale avec onde lumineuse, cloches et traîneau.
 - **Audio procédural Web Audio** : vent polaire, balancier, boîte à musique réversible, cloches, pas et validation.
 - **Interface horlogère** : montre à gousset animée, engrenages de quartiers, murmure du temps et narration contextuelle.
-- **Tactile** : commandes à l'écran de 48 px minimum, adaptation 320 x 568 et 390 x 844, titre sans débordement.
+- **Sauvegarde et reprise** : quartiers brisés et fin conservés dans `horloger-de-minuit-v1` (version 1, tolérante aux données abîmées), reprise au lancement, mode Minuit libre après la première fin, Revivre l'instant qui efface la progression sans toucher aux réglages.
+- **Réglages persistés** : volumes Musique et Effets séparés, sourdine, qualité graphique Auto, Basse ou Haute (pixel ratio, ombres, bloom, flou de tilt-shift), panneau nommé et fermable avec Échap.
+- **Audio évolutif** : la boîte à musique accélère et s'enrichit avec les sceaux brisés, une nappe d'ambiance change selon le quartier, le tout réparti entre bus Musique et Effets.
+- **Tactile** : commandes à l'écran de 48 px minimum, caméra tactile à quatre boutons de 44 px (orbite et zoom), adaptation 320 x 568 et 390 x 844, titre sans débordement.
 - **Accessibilité** : boutons nommés, aide par bouton, crédits lisibles, mouvement réduit respecté.
 - **Sans ressource externe** : aucune requête réseau au runtime, polices locales.

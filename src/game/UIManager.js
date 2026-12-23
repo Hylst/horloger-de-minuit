@@ -63,12 +63,14 @@ export class UIManager {
     const mkGear = (id, letter, x, y) => `<div class="hm-gear" data-q="${id}" style="left:${x}px;top:${y}px"><svg viewBox="-24 -24 48 48"><polygon class="g-body" points="${gearPoly}"/><circle class="g-hole" r="9"/></svg><span>${letter}</span></div>`;
     ui.innerHTML = `
       <section class="hm-title" id="hm-title">
+        <button class="hm-btn round hm-settings-open hm-title-settings" id="hm-settings-title" type="button" aria-label="Réglages" title="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2"/></svg></button>
         <div class="hm-title-inner">
           <div class="hm-kicker">23 : 59 : 58</div>
           <h1 class="hm-h1">L'HORLOGER<small>DE</small>MINUIT</h1>
           <div class="hm-flourish"></div>
           <p class="hm-sub">Un village retient son souffle, deux secondes avant le jour nouveau.<br/>Toi seul peux faire glisser l'instant.</p>
           <button class="hm-enter" id="hm-enter">ENTRER DANS L'INSTANT</button>
+          <button class="hm-enter hm-enter-free" id="hm-enter-free" type="button" hidden>MINUIT LIBRE</button>
           <div class="hm-controls hm-glass hm-controls-keyboard">
             <div><b>Z</b><b>Q</b><b>S</b><b>D</b> ou flèches : marcher · <b>Clic</b> sur le sol : s'y rendre</div>
             <div><b>Clic droit</b>+glisser ou <b>A</b>/<b>E</b> : tourner · <b>Molette</b> : zoom</div>
@@ -79,6 +81,7 @@ export class UIManager {
             <div><b>Toucher le sol</b> pour marcher</div>
             <div><b>Bulle</b> ouvre la Bulle Chronos, puis <b>◀</b> / <b>▶</b> rembobinent ou avancent l'instant</div>
             <div><b>Sablier</b> fige un lieu, <b>Action</b> remonte le mécanisme près de l'horloge</div>
+            <div><b>Caméra</b> : boutons ⟲ ⟳ et <b>+</b> / <b>−</b> sur le bord de l'écran</div>
           </div>
           <p class="hm-credits">Jeu imaginé et dirigé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés par IA, sons synthétisés en Web Audio.</p>
         </div>
@@ -112,7 +115,8 @@ export class UIManager {
         <div class="hm-topright">
           <div class="hm-row">
             <button class="hm-btn" id="hm-hint">MURMURE DU TEMPS · INDICE</button>
-            <button class="hm-btn round" id="hm-mute" type="button" title="Son" aria-label="Couper le son"><svg id="hm-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+            <button class="hm-btn round" id="hm-mute" type="button" title="Son" aria-label="Couper le son" aria-pressed="false"><svg id="hm-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+            <button class="hm-btn round hm-settings-open" id="hm-settings-btn" type="button" title="Réglages" aria-label="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2"/></svg></button>
           </div>
           <div class="hm-hintcard hm-glass" id="hm-hintcard"></div>
         </div>
@@ -125,7 +129,8 @@ export class UIManager {
           <span class="hm-key">A</span><span class="hm-key">E</span> / clic droit : tourner · <span class="hm-key">Molette</span> zoom<br/>
           <span class="hm-key">Espace</span> bulle · <span class="hm-key">D</span> avance · <span class="hm-key">Q</span> rembobine<br/>
           <span class="hm-key">Maj</span> réglage fin · <span class="hm-key">F</span> sablier<br/>
-          Tactile : toucher le sol, <span class="hm-key">Bulle</span>, <span class="hm-key">◀</span> / <span class="hm-key">▶</span>, <span class="hm-key">Sablier</span>, <span class="hm-key">Action</span>
+          Tactile : toucher le sol, <span class="hm-key">Bulle</span>, <span class="hm-key">◀</span> / <span class="hm-key">▶</span>, <span class="hm-key">Sablier</span>, <span class="hm-key">Action</span><br/>
+          Caméra tactile : <span class="hm-key">⟲</span> <span class="hm-key">⟳</span> <span class="hm-key">+</span> <span class="hm-key">−</span> sur le bord
         </div>
       </div>
       <div class="hm-touch" id="hm-touch" role="group" aria-label="Commandes tactiles">
@@ -135,6 +140,36 @@ export class UIManager {
         <button class="hm-touch-btn" id="hm-touch-hourglass" type="button">Sablier</button>
         <button class="hm-touch-btn hm-touch-action" id="hm-touch-action" type="button" aria-label="Remonter le mécanisme" hidden>Action</button>
       </div>
+      <div class="hm-cam" id="hm-cam" role="group" aria-label="Caméra tactile">
+        <button class="hm-cam-btn" data-cam="left" type="button" aria-label="Tourner la caméra à gauche">⟲</button>
+        <button class="hm-cam-btn" data-cam="right" type="button" aria-label="Tourner la caméra à droite">⟳</button>
+        <button class="hm-cam-btn" data-cam="in" type="button" aria-label="Zoomer la caméra">+</button>
+        <button class="hm-cam-btn" data-cam="out" type="button" aria-label="Dézoomer la caméra">−</button>
+      </div>
+      <section class="hm-settings hm-glass" id="hm-settings" aria-label="Réglages" hidden>
+        <div class="hm-settings-head">
+          <span>Réglages</span>
+          <button class="hm-settings-close" id="hm-settings-close" type="button" aria-label="Fermer les réglages">✕</button>
+        </div>
+        <label class="hm-setting" for="hm-music-volume">
+          <span class="hm-setting-label">Musique</span>
+          <input id="hm-music-volume" type="range" min="0" max="100" step="5" value="70">
+          <output id="hm-music-out" for="hm-music-volume">70 %</output>
+        </label>
+        <label class="hm-setting" for="hm-sfx-volume">
+          <span class="hm-setting-label">Effets</span>
+          <input id="hm-sfx-volume" type="range" min="0" max="100" step="5" value="85">
+          <output id="hm-sfx-out" for="hm-sfx-volume">85 %</output>
+        </label>
+        <div class="hm-setting hm-setting-col">
+          <span class="hm-setting-label" id="hm-quality-label">Qualité graphique</span>
+          <div class="hm-qbtns" role="group" aria-labelledby="hm-quality-label">
+            <button class="hm-qbtn" data-quality="auto" type="button" aria-pressed="true">Auto</button>
+            <button class="hm-qbtn" data-quality="low" type="button" aria-pressed="false">Basse</button>
+            <button class="hm-qbtn" data-quality="high" type="button" aria-pressed="false">Haute</button>
+          </div>
+        </div>
+      </section>
       <div class="hm-bars" id="hm-bars"></div>
       <div class="hm-cutmsg" id="hm-cutmsg"></div>
       <div class="hm-finale" id="hm-finale">
@@ -160,6 +195,18 @@ export class UIManager {
       dlabel: q('hm-dlabel'),
       hint: q('hm-hint'),
       mute: q('hm-mute'),
+      enterFree: q('hm-enter-free'),
+      settingsTitle: q('hm-settings-title'),
+      settingsBtn: q('hm-settings-btn'),
+      settings: q('hm-settings'),
+      settingsClose: q('hm-settings-close'),
+      music: q('hm-music-volume'),
+      musicOut: q('hm-music-out'),
+      sfx: q('hm-sfx-volume'),
+      sfxOut: q('hm-sfx-out'),
+      qbtns: [...ui.querySelectorAll('.hm-qbtn')],
+      cam: q('hm-cam'),
+      camBtns: [...ui.querySelectorAll('.hm-cam-btn')],
       touch: q('hm-touch'),
       touchBubble: q('hm-touch-bubble'),
       touchAction: q('hm-touch-action'),
@@ -181,6 +228,7 @@ export class UIManager {
     // le nœud texte de l'affichage numérique
     this.digitalNode = this.el.digital.firstChild;
     this.el.enter.addEventListener('click', () => this.cb.onStart && this.cb.onStart());
+    this.el.enterFree.addEventListener('click', () => this.cb.onStartFree && this.cb.onStartFree());
     this.el.hint.addEventListener('click', () => this.cb.onHint && this.cb.onHint());
     this.el.mute.addEventListener('click', () => this.cb.onMute && this.cb.onMute());
     this.el.helphint.addEventListener('click', () => this.toggleHelp());
@@ -226,6 +274,57 @@ export class UIManager {
       this.el.finale.classList.remove('on');
     });
     q('hm-replay').addEventListener('click', () => this.cb.onReplay && this.cb.onReplay());
+    [this.el.settingsTitle, this.el.settingsBtn].forEach((btn) => {
+      btn.addEventListener('click', () => this.toggleSettings());
+    });
+    this.el.settingsClose.addEventListener('click', () => this.toggleSettings(false));
+    this.el.music.addEventListener('input', () => {
+      const v = Number(this.el.music.value) / 100;
+      this.el.musicOut.textContent = `${Math.round(v * 100)} %`;
+      if (this.cb.onSettings) this.cb.onSettings({ music: v });
+    });
+    this.el.sfx.addEventListener('input', () => {
+      const v = Number(this.el.sfx.value) / 100;
+      this.el.sfxOut.textContent = `${Math.round(v * 100)} %`;
+      if (this.cb.onSettings) this.cb.onSettings({ sfx: v });
+    });
+    this.el.qbtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const quality = btn.dataset.quality;
+        this.setSettings({ ...this.currentSettings, quality });
+        if (this.cb.onSettings) this.cb.onSettings({ quality });
+      });
+    });
+    this.el.camBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (this.cb.onCamera) this.cb.onCamera(btn.dataset.cam);
+      });
+    });
+    this.currentSettings = { music: 0.7, sfx: 0.85, muted: false, quality: 'auto' };
+  }
+
+  toggleSettings(force) {
+    const open = typeof force === 'boolean' ? force : !this.settingsOpen;
+    this.settingsOpen = open;
+    this.el.settings.hidden = !open;
+    [this.el.settingsTitle, this.el.settingsBtn].forEach((btn) => btn.setAttribute('aria-expanded', open ? 'true' : 'false'));
+    if (open) this.el.music.focus({ preventScroll: true });
+  }
+
+  setSettings(settings) {
+    this.currentSettings = { ...this.currentSettings, ...settings };
+    const music = Math.round(Math.max(0, Math.min(1, Number(this.currentSettings.music))) * 100);
+    const sfx = Math.round(Math.max(0, Math.min(1, Number(this.currentSettings.sfx))) * 100);
+    this.el.music.value = String(music);
+    this.el.musicOut.textContent = `${music} %`;
+    this.el.sfx.value = String(sfx);
+    this.el.sfxOut.textContent = `${sfx} %`;
+    this.el.qbtns.forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.quality === this.currentSettings.quality ? 'true' : 'false'));
+    this.setMuted(this.currentSettings.muted);
+  }
+
+  setFreeModeAvailable(on) {
+    if (this.el.enterFree) this.el.enterFree.hidden = !on;
   }
 
   /* ----- états ----- */
@@ -233,6 +332,8 @@ export class UIManager {
     this.el.title.classList.add('hidden');
     this.el.hud.classList.add('on');
     this.el.touch.classList.add('on');
+    this.el.cam.classList.add('on');
+    this.toggleSettings(false);
     this.el.title.style.pointerEvents = 'none';
     this.el.enter.style.pointerEvents = 'none';
     setTimeout(() => (this.el.title.style.display = 'none'), 1800);
@@ -240,6 +341,7 @@ export class UIManager {
 
   setMuted(m) {
     this.el.mute.setAttribute('aria-label', m ? 'Activer le son' : 'Couper le son');
+    this.el.mute.setAttribute('aria-pressed', m ? 'true' : 'false');
     this.el.mute.innerHTML = m
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';

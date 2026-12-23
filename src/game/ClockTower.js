@@ -339,14 +339,16 @@ export class ClockTower {
     return b.curve.getPoint(clamp(b.t / b.dur, 0, 1));
   }
 
-  breakSeal(i) {
+  breakSeal(i, silent = false) {
     const s = this.seals[i];
     if (s.broken) return;
     s.broken = true;
     s.brokenT = 0;
     const p = s.home;
-    this.world.sparks.burst(p.x, p.y, p.z, 70, 6, 1.6, 0.22, 0xcdeeff, 1);
-    this.world.sparks.burst(p.x, p.y, p.z, 50, 4, 1.8, 0.24, 0xffd36a, 1);
+    if (!silent) {
+      this.world.sparks.burst(p.x, p.y, p.z, 70, 6, 1.6, 0.22, 0xcdeeff, 1);
+      this.world.sparks.burst(p.x, p.y, p.z, 50, 4, 1.8, 0.24, 0xffd36a, 1);
+    }
     s.crystal.visible = false;
     s.edges.visible = false;
     s.chain.visible = false;

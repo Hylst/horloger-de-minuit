@@ -643,6 +643,128 @@ body,
   display: none !important;
 }
 
+/* ---------- camera tactile, reglages et mode Minuit libre ---------- */
+.hm-title-settings {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 25;
+}
+.hm-enter-free {
+  display: block;
+  margin: 10px auto 0;
+  padding: 10px 22px;
+  font-size: 12px;
+  background: rgba(10, 18, 52, 0.45);
+  color: #ffe39a;
+  box-shadow: none;
+}
+.hm-enter-free[hidden] { display: none; }
+.hm-cam {
+  display: none;
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+  z-index: 6;
+}
+.hm-cam-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(217, 169, 63, 0.65);
+  background: rgba(10, 18, 52, 0.78);
+  color: #ffe39a;
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  touch-action: manipulation;
+}
+.hm-cam-btn:active { background: rgba(120, 140, 220, 0.4); }
+.hm-settings {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  width: min(292px, calc(100vw - 16px));
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: auto;
+  z-index: 30;
+}
+.hm-settings[hidden] { display: none; }
+.hm-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--serif);
+  letter-spacing: 0.12em;
+  font-size: 13px;
+  color: #ffe39a;
+  text-transform: uppercase;
+}
+.hm-settings-close {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(217, 169, 63, 0.5);
+  background: rgba(10, 18, 52, 0.6);
+  color: #ffe39a;
+  font-size: 16px;
+  cursor: pointer;
+}
+.hm-setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #f6e9c8;
+}
+.hm-setting-col { flex-direction: column; align-items: flex-start; gap: 8px; }
+.hm-setting-label {
+  min-width: 62px;
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.hm-setting input[type="range"] {
+  flex: 1;
+  min-height: 44px;
+  accent-color: #d9a93f;
+  pointer-events: auto;
+}
+.hm-setting output {
+  min-width: 44px;
+  text-align: right;
+  color: #ffe39a;
+  font-variant-numeric: tabular-nums;
+}
+.hm-qbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.hm-qbtn {
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 169, 63, 0.5);
+  background: rgba(10, 18, 52, 0.6);
+  color: #f6e9c8;
+  font-family: var(--serif);
+  font-size: 12px;
+  cursor: pointer;
+}
+.hm-qbtn[aria-pressed="true"] {
+  background: linear-gradient(180deg, #ffe9a8, #d9a93f);
+  color: #2b1a04;
+  border-color: #ffe39a;
+}
+
 .hm-final-credits {
   margin-top: 18px;
   max-width: 620px;
@@ -670,6 +792,9 @@ body,
   .hm-controls-keyboard { display: none; }
   .hm-controls-touch { display: block; }
   .hm-touch.on { display: flex; }
+  .hm-cam.on { display: flex; }
+  .hm-settings-open { min-width: 44px; min-height: 44px; }
+  .hm-settings-open svg { width: 20px; height: 20px; }
 }
 
 @media (max-width: 800px) {
@@ -683,6 +808,9 @@ body,
   .hm-controls-keyboard { display: none; }
   .hm-controls-touch { display: block; }
   .hm-touch.on { display: flex; }
+  .hm-cam.on { display: flex; }
+  .hm-settings { top: 58px; right: 8px; }
+  .hm-title-settings { top: 10px; right: 10px; }
   .hm-helphint { display: none; }
   .hm-help { bottom: 76px; left: 8px; font-size: 11.5px; max-width: 260px; }
   .hm-title-inner { padding: 0 14px; max-height: 100vh; overflow-y: auto; }

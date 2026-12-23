@@ -1,3 +1,11 @@
+# Version 1.1.0 (23/12/2026)
+
+- Sauvegarde locale versionnée `horloger-de-minuit-v1` : quartiers résolus et fin conservés, reprise au lancement, bouton Minuit libre après la première fin, Revivre l'instant qui garde les réglages.
+- Réglages persistés : volumes Musique et Effets séparés, sourdine, qualité graphique Auto, Basse ou Haute (pixel ratio, ombres, bloom, flou réduit), panneau nommé et fermable avec Échap.
+- Audio évolutif : la boîte à musique accélère et ajoute une quinte à partir de deux sceaux, nappe d'ambiance propre à chaque quartier, bus Musique et Effets séparés.
+- Caméra tactile : quatre boutons de 44 px (orbite gauche et droite, zoom avant et arrière) sans bloquer le zoom de page.
+- 22 tests Vitest (sauvegarde, qualité, audio) et 6 parcours Playwright avec axe-core, dont réglages persistés, reprise, Minuit libre et 320 x 568.
+
 # Version 1.0.0 (23/12/2026)
 
 - Première intégration à Hylst Games : base `/horloger-de-minuit/`, SEO complet, polices Cinzel et Cormorant Garamond locales (OFL).

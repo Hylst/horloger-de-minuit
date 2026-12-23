@@ -11,8 +11,10 @@
 - `src/game/ClockTower.js`, `ClockmakerAvatar.js`, `Sleigh.js`, `Architecture.js`, `Characters.js` : modèles procéduraux.
 - `src/game/Procedural.js`, `Particles.js`, `TemporalVisuals.js` : textures canvas, matériaux, particules et effets.
 - `src/game/ProceduralAudioSynth.js` : synthèse audio Web Audio et libération du contexte.
-- `src/game/UIManager.js`, `ui.css` : interface DOM, montre à gousset, narration, crédits et commandes tactiles.
-- `src/game/Config.test.ts` : tests Vitest des fonctions pures et du patineur.
+- `src/game/UIManager.js`, `ui.css` : interface DOM, montre à gousset, narration, crédits, caméra tactile, réglages et commandes tactiles.
+- `src/game/storage.js` : sauvegarde versionnée `horloger-de-minuit-v1` (quartiers, fin, réglages), normalisation et tolérance aux données abîmées.
+- `src/game/quality.js` : préréglages de qualité Auto, Basse et Haute (pixel ratio, ombres, bloom, flou).
+- `src/game/Config.test.ts`, `storage.test.ts`, `quality.test.ts`, `audio.test.ts` : 22 tests Vitest.
 - `e2e/horloger-de-minuit.spec.ts` : tests Playwright, axe-core et mobile.
 - `public/fonts/` : Cinzel et Cormorant Garamond locales avec licences OFL.
 - `.github/workflows/ci.yml` : typecheck, Vitest, build et Playwright.
