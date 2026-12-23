@@ -69,7 +69,7 @@ test("accueil, credits, polices locales et accessibilite", async ({ page }) => {
 test("partie, bulle Chronos, sablier et fin", async ({ page }) => {
   test.slow();
   const tracked = trackErrors(page);
-  await page.goto("./");
+  await page.goto("./?debug=1");
   await page.getByRole("button", { name: /ENTRER DANS L'INSTANT/i }).click();
   await expect.poll(async () => (await engineState(page)).state, { timeout: 30_000 }).toBe("PLAYING");
   const started = await engineState(page);
@@ -138,7 +138,7 @@ test("mobile 390 x 844 : commandes tactiles et aucun debordement", async ({ brow
   });
   const page = await context.newPage();
   const tracked = trackErrors(page);
-  await page.goto("./");
+  await page.goto("./?debug=1");
   const overflowTitle = await page.evaluate(() => ({
     sw: document.documentElement.scrollWidth,
     cw: document.documentElement.clientWidth,

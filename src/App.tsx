@@ -8,7 +8,9 @@ export default function App() {
     const host = hostRef.current;
     if (!host) return;
     const engine = new GameEngine(host);
-    (window as unknown as { __hm?: unknown }).__hm = engine;
+    if (new URLSearchParams(window.location.search).has("debug")) {
+      (window as unknown as { __hm?: unknown }).__hm = engine;
+    }
     return () => {
       engine.destroy();
       delete (window as unknown as { __hm?: unknown }).__hm;
