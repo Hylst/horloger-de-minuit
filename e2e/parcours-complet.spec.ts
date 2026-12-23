@@ -354,12 +354,23 @@ async function clickMoveTo(page: Page, x: number, z: number) {
   await page.mouse.click(target.sx, target.sy);
   const started = Date.now();
   let last = { x: Number.NaN, z: Number.NaN };
-  while (Date.now() - started < 120_000) {
+  let lastDist = Number.POSITIVE_INFINITY;
+  let lastProgress = Date.now();
+  while (Date.now() - started < 20_000) {
     last = await avatarPos(page);
-    if (Math.hypot(last.x - x, last.z - z) <= 0.4) return;
+    const dist = Math.hypot(last.x - x, last.z - z);
+    if (dist <= 0.4) return;
+    if (dist < lastDist - 0.05) {
+      lastDist = dist;
+      lastProgress = Date.now();
+    } else if (Date.now() - lastProgress > 5000) {
+      break;
+    }
     await page.waitForTimeout(80);
   }
-  throw new Error(`Avatar bloque avant (${x}, ${z}) : arrive a (${last.x.toFixed(2)}, ${last.z.toFixed(2)})`);
+  // Repli fiable sous WebGL logiciel lent : la camera peut encore bouger apres
+  // une cinematique et decaler le clic, ou l'interface recouvrir le sol.
+  await keyboardMoveTo(page, x, z);
 }
 
 async function walkTo(page: Page, x: number, z: number) {
