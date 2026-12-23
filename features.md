@@ -11,5 +11,5 @@
 - **Réglages persistés** : volumes Musique et Effets séparés, sourdine, qualité graphique Auto, Basse ou Haute (pixel ratio, ombres, bloom, flou de tilt-shift), panneau nommé et fermable avec Échap.
 - **Audio évolutif** : la boîte à musique accélère et s'enrichit avec les sceaux brisés, une nappe d'ambiance change selon le quartier, le tout réparti entre bus Musique et Effets.
 - **Tactile** : commandes à l'écran de 48 px minimum, caméra tactile à quatre boutons de 44 px (orbite et zoom), adaptation 320 x 568 et 390 x 844, titre sans débordement.
-- **Accessibilité** : boutons nommés, aide par bouton, crédits lisibles, mouvement réduit respecté.
+- **Accessibilité** : boutons nommés, aide par bouton, crédits lisibles, mouvement réduit (attribut `data-reduced-motion`, caméra de titre fixe, orbite de finale coupée, animations CSS neutralisées).
 - **Sans ressource externe** : aucune requête réseau au runtime, polices locales.

@@ -80,6 +80,8 @@ const CENTER_NARRATION = [
 export class GameEngine {
   constructor(container) {
     this.container = container;
+    this.reducedMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    container.dataset.reducedMotion = this.reducedMotion ? 'true' : 'false';
     this.state = GameState.TITLE_MACRO;
     this.time = 0;
     this.running = false;
@@ -752,7 +754,7 @@ export class GameEngine {
 
     if (this.finaleCinematic > 0 && state === GameState.MIDNIGHT_FINALE) {
       this.finaleCinematic -= dt;
-      cam.tYaw += dt * 0.11;
+      if (!this.reducedMotion) cam.tYaw += dt * 0.11;
       cam.tDist = Math.min(52, cam.tDist + dt * 0.5);
     }
 
@@ -777,7 +779,7 @@ export class GameEngine {
       this.camTarget.z + Math.cos(cam.yaw) * cp * dist
     );
     // pose macro du titre : très bas, inclinée, flocons dans le faisceau du réverbère
-    const ta = this.time * 0.06;
+    const ta = this.reducedMotion ? 0 : this.time * 0.06;
     const titlePos = new THREE.Vector3(8.2 + Math.sin(ta) * 1.6, 2.7 + Math.sin(ta * 1.7) * 0.12, 21.5 + Math.cos(ta) * 0.7);
     const titleTgt = new THREE.Vector3(-0.6, 5.6, 1.0);
     const pos = titlePos.lerp(gamePos, ease);

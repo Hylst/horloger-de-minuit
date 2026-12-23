@@ -1,3 +1,8 @@
+# Version 1.1.1 (23/12/2026)
+
+- Mouvement réduit : attribut `data-reduced-motion` sur le conteneur, caméra de titre fixe (plus de dérive sinusoïdale) et orbite automatique de la finale coupée ; les animations CSS restent neutralisées.
+- Test E2E dédié (7 parcours Playwright avec axe-core, 22 tests Vitest).
+
 # Version 1.1.0 (23/12/2026)
 
 - Sauvegarde locale versionnée `horloger-de-minuit-v1` : quartiers résolus et fin conservés, reprise au lancement, bouton Minuit libre après la première fin, Revivre l'instant qui garde les réglages.

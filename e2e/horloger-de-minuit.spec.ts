@@ -435,3 +435,27 @@ test("mobile 320 x 568 : camera tactile, reglages et sauvegarde abimee", async (
   expect(tracked.external).toEqual([]);
   await context.close();
 });
+
+
+test("mouvement reduit : attribut pose, camera de titre fixe, aucune erreur", async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const tracked = trackErrors(page);
+  await page.goto("./?debug=1");
+  await expect(page.locator('[data-reduced-motion="true"]')).toHaveCount(1);
+  const camAt = () =>
+    page.evaluate(() => {
+      const camera = (window as unknown as { __hm: { camera: { position: { x: number; y: number; z: number } } } }).__hm.camera;
+      return [camera.position.x, camera.position.y, camera.position.z];
+    });
+  const cam1 = await camAt();
+  await page.waitForTimeout(700);
+  const cam2 = await camAt();
+  expect(Math.hypot(cam2[0] - cam1[0], cam2[1] - cam1[1], cam2[2] - cam1[2])).toBeLessThan(0.005);
+  await expectAxeClean(page, "accueil mouvement reduit");
+  await page.getByRole("button", { name: /ENTRER DANS L'INSTANT/i }).click();
+  await expect.poll(async () => (await engineState(page)).state, { timeout: 30_000 }).toBe("PLAYING");
+  await expectAxeClean(page, "partie mouvement reduit");
+  expect(tracked.errors).toEqual([]);
+  expect(tracked.external).toEqual([]);
+});
