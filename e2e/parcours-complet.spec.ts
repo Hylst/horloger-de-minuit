@@ -266,7 +266,7 @@ async function keyboardStep(page: Page, tx: number, tz: number): Promise<{ done:
       const dx = gx - p.x;
       const dz = gz - p.z;
       const dist = Math.hypot(dx, dz);
-      if (dist <= 0.25) return { done: true, keys: [] as string[] };
+      if (dist <= 0.4) return { done: true, keys: [] as string[] };
       const ux = dx / dist;
       const uz = dz / dist;
       let best: { keys: string[]; gain: number } | null = null;
@@ -310,7 +310,7 @@ async function keyboardMoveTo(page: Page, x: number, z: number) {
   const started = Date.now();
   try {
     let last = await avatarPos(page);
-    while (Math.hypot(last.x - x, last.z - z) > 0.25) {
+    while (Math.hypot(last.x - x, last.z - z) > 0.4) {
       if (Date.now() - started > 120_000) {
         throw new Error(`Clavier : avatar bloque avant (${x}, ${z}), arrive a (${last.x.toFixed(2)}, ${last.z.toFixed(2)})`);
       }
@@ -375,17 +375,9 @@ async function clickMoveTo(page: Page, x: number, z: number) {
 
 async function walkTo(page: Page, x: number, z: number) {
   const path = await planPath(page, x, z);
-  let from = await avatarPos(page);
-  for (const point of path) {
-    const dx = point.x - from.x;
-    const dz = point.z - from.z;
-    const dist = Math.hypot(dx, dz);
-    const parts = Math.max(1, Math.ceil(dist / 4));
-    for (let i = 1; i <= parts; i++) {
-      await clickMoveTo(page, from.x + (dx * i) / parts, from.z + (dz * i) / parts);
-    }
-    from = point;
-  }
+  // ZQSD en boucle fermee : fiable meme quand la camera bouge ou que le clic
+  // au sol est recouvert par l'interface sous WebGL logiciel.
+  for (const point of path) await keyboardMoveTo(page, point.x, point.z);
 }
 
 test("parcours complet : les quatre enigmes et la finale par les seules commandes", async ({ browser }) => {
