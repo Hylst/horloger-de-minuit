@@ -3,6 +3,7 @@
 - **Diorama 3D procédural** : village octogonal enneigé, rivière gelée, chalets, sapins, lampadaires, tour de l'horloge et ciel animé avec aurores.
 - **Bulle Chronos** : fenêtre temporelle locale autour de l'Horloger qui rembobine ou avance les mécanismes à portée.
 - **Sablier d'Ancre** : fige un objet dans la bulle pour agir sur le reste de la scène.
+- **Objets rembobinables lisibles** : pendant la bulle, un panneau nomme chaque objet à portée avec son état (pont levé ou abaissé, patineur, toile, cadeaux, père, boule, automates) et signale ceux que le Sablier retient ; au carillon, les formes rond, losange et triangle doublent les couleurs des gemmes et des cloches.
 - **Quatre quartiers** : le Pont du Patineur, la Cascade de Cadeaux, l'Avalanche et l'Étoile du Sapin, le Carillon des Automates.
 - **Séquence de minuit** : les quatre sceaux brisés libèrent la console de la tour et une finale avec onde lumineuse, cloches et traîneau.
 - **Audio procédural Web Audio** : vent polaire, balancier, boîte à musique réversible, cloches, pas et validation.
@@ -11,5 +12,5 @@
 - **Réglages persistés** : volumes Musique et Effets séparés, sourdine, qualité graphique Auto, Basse ou Haute (pixel ratio, ombres, bloom, flou de tilt-shift), panneau nommé et fermable avec Échap.
 - **Audio évolutif** : la boîte à musique accélère et s'enrichit avec les sceaux brisés, une nappe d'ambiance change selon le quartier, le tout réparti entre bus Musique et Effets.
 - **Tactile** : commandes à l'écran de 48 px minimum, caméra tactile à quatre boutons de 44 px (orbite et zoom), adaptation 320 x 568 et 390 x 844, titre sans débordement.
-- **Accessibilité** : boutons nommés, aide par bouton, crédits lisibles, mouvement réduit (attribut `data-reduced-motion`, caméra de titre fixe, orbite de finale coupée, animations CSS neutralisées).
+- **Accessibilité** : boutons nommés, panneau des objets rembobinables nommé et lisible sans couleur, aide par bouton, crédits lisibles, mouvement réduit (attribut `data-reduced-motion`, caméra de titre fixe, orbite de finale coupée, animations CSS neutralisées).
 - **Sans ressource externe** : aucune requête réseau au runtime, polices locales.

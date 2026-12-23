@@ -15,9 +15,14 @@
 - [x] Qualité graphique Auto, Basse ou Haute (pixel ratio, ombres, bloom, flou), panneau Réglages nommé, fermable avec Échap.
 - [x] 22 tests Vitest (storage, quality, audio) et 6 E2E Playwright avec axe-core, couverture `check-save-resilience`.
 
+## Compléments du 23/12/2026 (version 1.2.0)
+
+- [x] Panneau « Objets rembobinables » dans la bulle : nom, état lisible et mention du Sablier pour chaque objet à portée.
+- [x] Formes rond, losange et triangle sur les gemmes et les cloches des automates, lisibles sans couleur.
+- [x] Parcours E2E complet des quatre énigmes et de la finale par les seules commandes (clic sur le sol, ZQSD, Espace, Q, D, Maj, F, E), sans écriture de l'état ; 22 tests Vitest et 8 parcours Playwright.
+
 ## Reste éventuel
 
 - Vérification sur un appareil tactile réel, hors navigateur simulé.
-- Parcours E2E des quatre énigmes par les seules commandes (aujourd'hui le scénario de reprise place l'état solutionné du Pont puis la mécanique réelle déclenche la résolution).
 - Deux quartiers supplémentaires et un réglage de difficulté plus tard, si le jeu doit s'étoffer.
 - Éventuelles optimisations de rendu sur GPU très modestes.

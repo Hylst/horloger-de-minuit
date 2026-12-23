@@ -1,3 +1,9 @@
+# Version 1.2.0 (23/12/2026)
+
+- Panneau « Objets rembobinables » dans la Bulle Chronos : nom et état lisible de chaque objet à portée (pont levé ou abaissé, patineur, toile, cadeaux, père, boule, automates) et mention « figé par le sablier ».
+- Lisibilité sans couleur au Carillon des Automates : formes rond, losange et triangle sur les gemmes du cadran et au-dessus des cloches, reprises dans les noms accessibles.
+- Parcours E2E complet des quatre énigmes et de la finale avec les seules commandes réelles (clic sur le sol, ZQSD, Espace, Q, D, Maj, F, E), sans écriture de l'état du jeu ; 22 tests Vitest et 8 parcours Playwright avec axe-core.
+
 # Version 1.1.1 (23/12/2026)
 
 - Mouvement réduit : attribut `data-reduced-motion` sur le conteneur, caméra de titre fixe (plus de dérive sinusoïdale) et orbite automatique de la finale coupée ; les animations CSS restent neutralisées.

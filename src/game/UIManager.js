@@ -123,6 +123,10 @@ export class UIManager {
         <div class="hm-toast hm-glass" id="hm-toast"></div>
         <div class="hm-prompt hm-glass" id="hm-prompt"></div>
         <div class="hm-narration hm-glass" id="hm-narr"></div>
+        <section class="hm-bubble-panel hm-glass" id="hm-bubble-panel" aria-labelledby="hm-bubble-title" hidden>
+          <div class="hm-bubble-title" id="hm-bubble-title">Objets rembobinables</div>
+          <ul class="hm-bubble-list" id="hm-bubble-list"></ul>
+        </section>
         <button class="hm-helphint" id="hm-helphint" type="button" aria-expanded="false">H : commandes</button>
         <div class="hm-help hm-glass" id="hm-help">
           <span class="hm-key">ZQSD</span> marcher · <span class="hm-key">Clic</span> aller<br/>
@@ -214,6 +218,8 @@ export class UIManager {
       toast: q('hm-toast'),
       prompt: q('hm-prompt'),
       narr: q('hm-narr'),
+      bubblePanel: q('hm-bubble-panel'),
+      bubbleList: q('hm-bubble-list'),
       help: q('hm-help'),
       helphint: q('hm-helphint'),
       bars: q('hm-bars'),
@@ -475,6 +481,38 @@ export class UIManager {
         this.el.dlabel.textContent = mode === 'final' ? 'le temps danse à nouveau' : mode === 'empty' ? 'rien dans la bulle' : 'le village est en stase';
       }
     }
+    // Objets rembobinables a portee : nom et etat, lisibles sans distinction de couleur.
+    const list = Array.isArray(s.entities) ? s.entities : [];
+    const listKey = list.map((e) => `${e.id}:${e.label}:${e.state}:${e.anchored ? 1 : 0}`).join('|');
+    if (listKey !== L.bubbleListKey) {
+      L.bubbleListKey = listKey;
+      this.el.bubblePanel.hidden = list.length === 0;
+      if (list.length) {
+        const ul = this.el.bubbleList;
+        ul.textContent = '';
+        for (const item of list) {
+          const li = document.createElement('li');
+          const name = document.createElement('span');
+          name.className = 'hm-bubble-name';
+          name.textContent = item.label;
+          li.append(name);
+          if (item.state) {
+            const st = document.createElement('span');
+            st.className = 'hm-bubble-state';
+            st.textContent = item.state;
+            li.append(st);
+          }
+          if (item.anchored) {
+            const tag = document.createElement('span');
+            tag.className = 'hm-bubble-tag';
+            tag.textContent = 'figé par le sablier';
+            li.append(tag);
+          }
+          ul.append(li);
+        }
+      }
+    }
+
     const ids = ['north', 'east', 'south', 'west'];
     for (let i = 0; i < 4; i++) {
       const v = !!s.solved[i];

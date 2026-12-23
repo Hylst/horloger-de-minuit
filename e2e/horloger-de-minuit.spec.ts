@@ -108,6 +108,15 @@ test("partie, bulle Chronos, sablier et fin", async ({ page }) => {
   expect(after.firstT).toBeGreaterThanOrEqual(0.99);
   expect(after.firstT).toBeGreaterThan(before.firstT);
 
+  // Panneau des objets rembobinables : nom et etat lisible dans la bulle.
+  await page.keyboard.down("Space");
+  await expect(page.locator("#hm-bubble-panel")).toBeVisible();
+  await expect(page.locator("#hm-bubble-list")).toContainText("Moulin");
+  await expect(page.locator("#hm-bubble-list")).toContainText(/pont (levé|abaissé)/);
+  await expectAxeClean(page, "partie avec objets rembobinables");
+  await page.keyboard.up("Space");
+  await expect(page.locator("#hm-bubble-panel")).toBeHidden();
+
   await page.keyboard.press("KeyF");
   await expect.poll(async () => (await engineState(page)).hourglass).toBe(true);
   await page.keyboard.press("KeyF");

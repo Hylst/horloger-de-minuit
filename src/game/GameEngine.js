@@ -695,6 +695,7 @@ export class GameEngine {
       localT: near ? near.t : null,
       label: near ? near.label : '',
       count: this.temporal.countInBubble(),
+      entities: wantBubble ? this.temporal.bubbleEntities() : [],
       solved: this.solvedFlags,
       final: finale,
     });

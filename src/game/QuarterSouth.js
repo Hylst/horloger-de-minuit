@@ -294,6 +294,18 @@ export function buildSouthQuarter(world) {
     t0: 0.5,
     mobile: true,
     speed: 0.9,
+    describe: (s) =>
+      s.phase === 'climb'
+        ? 'grimpe à l\'échelle'
+        : s.phase === 'reach'
+          ? 'pose l\'étoile'
+          : s.phase === 'descend'
+            ? 'redescend l\'échelle'
+            : s.phase === 'walk'
+              ? 's\'écarte de l\'échelle'
+              : s.ladderPresent
+                ? 'attend au pied de l\'échelle'
+                : 'étoile posée, échelle rangée',
     evaluateState: (t) => fatherAt(t),
     apply: (s, e, map) => {
       const ballState = map.snowball && map.snowball.state;
@@ -334,6 +346,7 @@ export function buildSouthQuarter(world) {
     mobile: true,
     speed: 0.62,
     dependsOn: ['father'],
+    describe: (s) => (s.crashed ? 'boule fracassée' : s.extinguish > 0.5 ? 'boule dans le brasero' : 'boule sur la pente'),
     evaluateState: (t, inp) => ballAt(t, inp.father),
     apply: (s, e) => {
       ball.position.copy(s.pos);

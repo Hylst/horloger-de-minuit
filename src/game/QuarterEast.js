@@ -259,6 +259,7 @@ export function buildEastQuarter(world) {
     t0: 0.2,
     mobile: true,
     fixedAnchor: new THREE.Vector3(12.9, 1.7, 0.1),
+    describe: (s) => (s.k >= 0.999 ? 'toile tendue au sommet' : 'bond en cours, toile molle'),
     evaluateState: (t) => {
       const dip = Math.exp(-Math.pow((t - 0.5) / 0.075, 2));
       const power = clamp(1 - Math.abs(t - 0.5) / 0.14, 0, 1);
@@ -292,6 +293,7 @@ export function buildEastQuarter(world) {
       t0: c.t0,
       mobile: true,
       dependsOn: ['catAwning'],
+      describe: (s) => (s.delivered ? 'cadeau livré' : s.fall ? 'cadeau en chute' : 'cadeau sur la toile'),
       evaluateState: (t, inp) => giftAt(t, c, inp.catAwning),
       apply: (s, e) => {
         mesh.position.copy(s.pos);

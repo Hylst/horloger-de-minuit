@@ -320,6 +320,7 @@ export function buildNorthQuarter(world) {
     quarter: 'north',
     t0: 0.55,
     fixedAnchor: wheelC.clone(),
+    describe: (s) => (s.lowered ? 'pont abaissé' : 'pont levé'),
     evaluateState: (t) => {
       const deckAngle = DEG80 * clamp((t - 0.2) / 0.7, 0, 1);
       return { pos: wheelC, wheel: -t * Math.PI * 6, deckAngle, lowered: deckAngle < LOWERED_ANGLE };
@@ -350,6 +351,7 @@ export function buildNorthQuarter(world) {
     mobile: true,
     speed: 0.85,
     dependsOn: ['mill'],
+    describe: (s) => (s.failed ? 'tombe dans la fissure' : s.leverHit ? 'a atteint le levier' : 'patine vers le pont'),
     evaluateState: (t, inp) => skaterAt(t, inp.mill),
     apply: (s, e) => {
       fig.position.copy(s.pos);

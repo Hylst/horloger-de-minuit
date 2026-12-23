@@ -10,6 +10,14 @@ import { makeFir, makeBench, makeLamp } from './Architecture.js';
 const K = new THREE.Vector3(-13.5, 0, 0);
 const COLS = [QUARTER_COLORS.blue, QUARTER_COLORS.gold, QUARTER_COLORS.red];
 const COL_NAMES = ['Bleu', 'Or', 'Rouge'];
+// Forme propre a chaque automate : l'ordre du cadran reste lisible sans distinguer les couleurs.
+const SYMBOL_NAMES = ['rond', 'losange', 'triangle'];
+const SYMBOL_LABELS = ['Automate Bleu (rond)', 'Automate Or (losange)', 'Automate Rouge (triangle)'];
+const symbolGeometry = (i, scale = 1) => {
+  if (i === 0) return new THREE.SphereGeometry(0.18 * scale, 16, 12);
+  if (i === 1) return new THREE.OctahedronGeometry(0.22 * scale);
+  return new THREE.ConeGeometry(0.19 * scale, 0.3 * scale, 3);
+};
 const ANGLES = [(150 * Math.PI) / 180, (-90 * Math.PI) / 180, (30 * Math.PI) / 180];
 const T0 = [0.44, 0.47, 0.41];
 
@@ -95,7 +103,7 @@ export function buildWestQuarter(world) {
     board.add(plate);
     for (let i = 0; i < 3; i++) {
       const x = side > 0 ? (i - 1) * 0.55 : (1 - i) * 0.55;
-      const g = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), glowMat(COLS[i], 1.2));
+      const g = new THREE.Mesh(symbolGeometry(i, 0.95), glowMat(COLS[i], 1.2));
       g.position.set(x, 0.07, 0.1);
       const bez = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 6, 16), brassMat());
       bez.position.set(x, 0.07, 0.08);
@@ -201,6 +209,9 @@ export function buildWestQuarter(world) {
     const bellGlow = glowSprite(col, 2.2, 0.0);
     bellGlow.position.set(-1.75, 1.3, 0);
     g.add(bellGlow);
+    const symbol = new THREE.Mesh(symbolGeometry(n, 0.9), glowMat(0xfff0b0, 2.0, { roughness: 0.25, metalness: 0.6 }));
+    symbol.position.set(-1.75, 2.35, 0);
+    g.add(symbol);
     // anneaux d'ondes sonores pétrifiées
     const ringMeshes = [];
     for (let k = 0; k < 4; k++) {
@@ -234,10 +245,11 @@ export function buildWestQuarter(world) {
 
     const ent = new TemporalEntity({
       id: 'auto' + (n + 1),
-      label: 'Automate ' + COL_NAMES[n],
+      label: SYMBOL_LABELS[n],
       quarter: 'west',
       t0: T0[n],
       fixedAnchor: new THREE.Vector3(ax, 1.1, az),
+      describe: (s) => (s.struck ? 'cloche sonnée' : s.hammer > 0.8 ? 'marteau levé' : 'marteau en mouvement'),
       evaluateState: (t) => autoState(t),
       apply: (s, e) => {
         pivot.rotation.z = -Math.PI / 2 - 1.05 * s.hammer;

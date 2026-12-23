@@ -22,6 +22,7 @@ export class TemporalEntity {
     this.speed = cfg.speed ?? 1;
     this.evaluateState = cfg.evaluateState;
     this.apply = cfg.apply || null;
+    this.describe = cfg.describe || null;
     this.anchorMode = cfg.fixedAnchor ? 'fixed' : 'state';
     this.anchor = new THREE.Vector3();
     if (cfg.fixedAnchor) this.anchor.copy(cfg.fixedAnchor);
@@ -166,5 +167,20 @@ export class TemporalCausalityEngine {
     let n = 0;
     for (const e of this.entities) if (e.inBubble) n++;
     return n;
+  }
+
+  /** Objets rembobinables a portee, avec un etat lisible independant des couleurs. */
+  bubbleEntities() {
+    const out = [];
+    for (const e of this.entities) {
+      if (!e.inBubble || e.done) continue;
+      out.push({
+        id: e.id,
+        label: e.label,
+        state: e.describe && e.state ? e.describe(e.state) : '',
+        anchored: !!e.anchored,
+      });
+    }
+    return out;
   }
 }

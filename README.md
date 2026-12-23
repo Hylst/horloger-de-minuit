@@ -12,6 +12,7 @@ Le village est figé à 23:59:58. Quatre sceaux de glace retiennent l'aiguille d
 - Maintenez Espace (ou activez le bouton Bulle sur mobile) pour ouvrir la Bulle Chronos autour de l'Horloger.
 - Maintenez D ou la flèche droite pour avancer l'instant, Q ou la flèche gauche pour le rembobiner. Maj ralentit le réglage.
 - Posez le Sablier d'Ancre avec F pour figer un mécanisme dans la Bulle, puis déplacez la Bulle pour libérer le reste.
+- Pendant la Bulle, le panneau « Objets rembobinables » liste les mécanismes à portée, leur état et ceux que le Sablier retient. Au Carillon des Automates, les formes rond, losange et triangle permettent de lire l'ordre sans dépendre des couleurs.
 - Chaque quartier résolu brise un sceau de glace. Une fois les quatre sceaux brisés, montez à la console de la tour et appuyez sur E pour lancer la séquence de minuit.
 - Le bouton Murmure du temps donne un indice après avoir observé un quartier un moment.
 - Le bouton Réglages règle les volumes Musique et Effets séparément, coupe le son et choisit la qualité graphique Auto, Basse ou Haute. La progression (quartiers brisés) et les réglages sont sauvegardés localement dans une clé versionnée tolérante aux données abîmées ; Revivre l'instant efface la progression mais garde les réglages.
