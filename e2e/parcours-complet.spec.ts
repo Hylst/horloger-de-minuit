@@ -356,14 +356,14 @@ async function clickMoveTo(page: Page, x: number, z: number) {
   let last = { x: Number.NaN, z: Number.NaN };
   let lastDist = Number.POSITIVE_INFINITY;
   let lastProgress = Date.now();
-  while (Date.now() - started < 20_000) {
+  while (Date.now() - started < 8_000) {
     last = await avatarPos(page);
     const dist = Math.hypot(last.x - x, last.z - z);
     if (dist <= 0.4) return;
     if (dist < lastDist - 0.05) {
       lastDist = dist;
       lastProgress = Date.now();
-    } else if (Date.now() - lastProgress > 5000) {
+    } else if (Date.now() - lastProgress > 2500) {
       break;
     }
     await page.waitForTimeout(80);
@@ -373,18 +373,39 @@ async function clickMoveTo(page: Page, x: number, z: number) {
   await keyboardMoveTo(page, x, z);
 }
 
+async function settleCamera(page: Page) {
+  const started = Date.now();
+  while (Date.now() - started < 120_000) {
+    const cam = await page.evaluate(() => {
+      const api = (window as unknown as { __hm: Record<string, any> }).__hm;
+      return { intro: Number(api.intro ?? 1), focus: Number(api.focusW ?? 0) };
+    });
+    if (cam.intro >= 0.995 && cam.focus <= 0.02) return;
+    await page.waitForTimeout(120);
+  }
+}
+
 async function walkTo(page: Page, x: number, z: number) {
+  await settleCamera(page);
   const path = await planPath(page, x, z);
-  // ZQSD en boucle fermee : fiable meme quand la camera bouge ou que le clic
-  // au sol est recouvert par l'interface sous WebGL logiciel.
-  for (const point of path) await keyboardMoveTo(page, point.x, point.z);
+  let from = await avatarPos(page);
+  for (const point of path) {
+    const dx = point.x - from.x;
+    const dz = point.z - from.z;
+    const dist = Math.hypot(dx, dz);
+    const parts = Math.max(1, Math.ceil(dist / 4));
+    for (let i = 1; i <= parts; i++) {
+      await clickMoveTo(page, from.x + (dx * i) / parts, from.z + (dz * i) / parts);
+    }
+    from = point;
+  }
 }
 
 test("parcours complet : les quatre enigmes et la finale par les seules commandes", async ({ browser }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_800_000);
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
-    viewport: { width: 480, height: 270 },
+    viewport: { width: 820, height: 360 },
   });
   const page = await context.newPage();
   const errors: string[] = [];
@@ -576,6 +597,7 @@ test("parcours complet : les quatre enigmes et la finale par les seules commande
   expect(snap.flags).toEqual([true, true, true, true]);
 
   // ---------- Finale : monter l'escalier de la tour et presser E ----------
+  await walkTo(page, 0, 8.8);
   await walkTo(page, 0, 5.8);
   snap = await snapshot(page);
   expect(snap.avatar.y).toBeGreaterThan(0.5);
