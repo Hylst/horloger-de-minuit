@@ -75,6 +75,11 @@ test("partie, bulle Chronos, sablier et fin", async ({ page }) => {
   const started = await engineState(page);
   expect(started.entities).toBeGreaterThan(0);
 
+  // Qualite Basse par le panneau Reglages : le rendu logiciel de la CI est tres lent.
+  await page.locator("#hm-settings-btn").click();
+  await page.locator('.hm-qbtn[data-quality="low"]').click();
+  await page.locator("#hm-settings-close").click();
+
   const mute = page.locator("#hm-mute");
   await expect(mute).toHaveAttribute("aria-label", "Couper le son");
   await mute.click();
@@ -101,7 +106,7 @@ test("partie, bulle Chronos, sablier et fin", async ({ page }) => {
   await page.keyboard.down("Space");
   await page.keyboard.down("KeyD");
   // Balayage complet de la fenetre temporelle par la vraie mecanique de la bulle.
-  await expect.poll(async () => (await engineState(page)).firstT, { timeout: 60_000 }).toBeGreaterThanOrEqual(0.99);
+  await expect.poll(async () => (await engineState(page)).firstT, { timeout: 150_000 }).toBeGreaterThanOrEqual(0.99);
   await page.keyboard.up("KeyD");
   await page.keyboard.up("Space");
   const after = await engineState(page);
