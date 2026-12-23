@@ -29,7 +29,7 @@ body,
   color: var(--ink);
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 .hm-canvas {
   position: absolute;
@@ -629,7 +629,7 @@ body,
   letter-spacing: 0.06em;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  touch-action: none;
+  touch-action: pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
 }
