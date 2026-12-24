@@ -308,8 +308,8 @@ body,
 
 .hm-topright {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -608,11 +608,12 @@ body,
   display: none;
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   gap: 8px;
   align-items: center;
   justify-content: center;
+  max-width: calc(100vw - 2 * max(12px, env(safe-area-inset-left)));
   pointer-events: auto;
   z-index: 5;
 }
@@ -646,8 +647,8 @@ body,
 /* ---------- camera tactile, reglages et mode Minuit libre ---------- */
 .hm-title-settings {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
   z-index: 25;
 }
 .hm-enter-free {
@@ -663,7 +664,7 @@ body,
 .hm-cam {
   display: none;
   position: absolute;
-  right: 10px;
+  right: max(10px, env(safe-area-inset-right));
   top: 50%;
   transform: translateY(-50%);
   flex-direction: column;
@@ -689,8 +690,8 @@ body,
 .hm-cam-btn:active { background: rgba(120, 140, 220, 0.4); }
 .hm-settings {
   position: absolute;
-  top: 64px;
-  right: 16px;
+  top: calc(64px + env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
   width: min(292px, calc(100vw - 16px));
   padding: 14px 16px;
   display: flex;
@@ -813,7 +814,7 @@ body,
   .hm-title-settings { top: 10px; right: 10px; }
   .hm-helphint { display: none; }
   .hm-help { bottom: 76px; left: 8px; font-size: 11.5px; max-width: 260px; }
-  .hm-title-inner { padding: 0 14px; max-height: 100vh; overflow-y: auto; }
+  .hm-title-inner { padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); max-height: 100vh; max-height: 100dvh; overflow-y: auto; }
   .hm-h1 { font-size: clamp(30px, 11vw, 54px); }
   .hm-sub { font-size: 14px; margin-bottom: 18px; }
   .hm-enter { padding: 13px 24px; font-size: 12px; letter-spacing: 0.2em; }

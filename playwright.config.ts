@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const localURL = "http://127.0.0.1:4177/horloger-de-minuit/";
+const localURL = "http://127.0.0.1:4177/";
 const baseURL = process.env.E2E_BASE_URL ?? localURL;
 
 export default defineConfig({

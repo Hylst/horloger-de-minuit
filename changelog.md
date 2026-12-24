@@ -1,3 +1,9 @@
+# Version 1.3.0 (24/12/2026)
+
+- PWA installable et hors ligne : manifeste, icones 192, 512 et maskable, service worker genere au build qui precache le HTML, les icones, les polices et les ressources locales du jeu ; cache versionne par hash et purge des anciens caches a l'activation.
+- Zones sures `env(safe-area-inset-*)` et unites dynamiques sur barre tactile, camera tactile, reglages et ecran titre, liberation des entrees tactiles sur `pointercancel`.
+- Tests : 26 tests Vitest dont 4 sur le manifeste et le service worker, 11 E2E Playwright dont un rechargement hors ligne et une matrice responsive ; build environ 1002 Ko (270 Ko gzip).
+
 # Version 1.2.0 (23/12/2026)
 
 - Panneau « Objets rembobinables » dans la Bulle Chronos : nom et état lisible de chaque objet à portée (pont levé ou abaissé, patineur, toile, cadeaux, père, boule, automates) et mention « figé par le sablier ».

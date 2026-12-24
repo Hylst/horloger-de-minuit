@@ -1,3 +1,11 @@
+## PWA et confort mobile 1.3.0 (24/12/2026)
+
+- [x] Manifeste PWA, icones 192/512/maskable et metadonnees iOS/Android.
+- [x] Service worker genere au build, precache du jeu, cache versionne et purge des anciens caches.
+- [x] Test Playwright du rechargement hors ligne et matrice mobile, paysage et bureau.
+- [x] Zones sures et unites dynamiques sur barre tactile, camera tactile, reglages et ecran titre, liberation sur `pointercancel`.
+- [ ] Validation sur smartphone Android reel (installation PWA, mode avion, rotation, tactile).
+
 # Suivi de L'Horloger de Minuit
 
 ## Fait le 23/12/2026

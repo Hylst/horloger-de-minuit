@@ -8,3 +8,5 @@ Pendant la Bulle, un panneau « Objets rembobinables » liste les mécanismes à
 Le jeu est intégralement procédural : aucun modèle ni fichier audio externe. Les graphismes 3D, les textures, les particules et la bande-son Web Audio sont générés à l'exécution. Les polices Cinzel et Cormorant Garamond sont servies localement sous licence OFL. La progression et les réglages (volumes séparés, sourdine, qualité graphique) sont conservés localement dans une sauvegarde versionnée ; après une première fin, le mode Minuit libre rouvre le village.
 
 Jeu imaginé et dirigé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés par IA, sons synthétisés en Web Audio.
+
+Le jeu est installable comme PWA et se relance hors ligne apres une premiere visite.

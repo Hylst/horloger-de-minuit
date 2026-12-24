@@ -1,5 +1,12 @@
 # Fonctionnalités de L'Horloger de Minuit
 
+## Version 1.3.0
+
+- ✅ PWA installable : manifeste, icones 192/512/maskable, service worker avec precache du jeu et hors ligne apres la premiere visite
+- ✅ Cache versionne par hash du contenu et purge des anciens caches a l'activation, sans rechargement force
+- ✅ Zones sures et unites dynamiques sur barre tactile, camera tactile, reglages et ecran titre, `pointercancel` libere les commandes tactiles
+- ✅ 26 tests Vitest et 11 E2E Playwright (hors ligne, matrice mobile et paysage, bureau 1920 x 1080)
+
 - **Diorama 3D procédural** : village octogonal enneigé, rivière gelée, chalets, sapins, lampadaires, tour de l'horloge et ciel animé avec aurores.
 - **Bulle Chronos** : fenêtre temporelle locale autour de l'Horloger qui rembobine ou avance les mécanismes à portée.
 - **Sablier d'Ancre** : fige un objet dans la bulle pour agir sur le reste de la scène.
