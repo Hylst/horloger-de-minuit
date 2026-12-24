@@ -331,6 +331,11 @@ body,
   background: rgba(10, 18, 52, 0.45);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   opacity: 0.62;
   transition: all 0.4s ease;
 }
@@ -351,8 +356,8 @@ body,
   50% { box-shadow: 0 0 34px rgba(255, 200, 90, 0.95); transform: scale(1.04); }
 }
 .hm-btn.round {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: flex;
   align-items: center;
@@ -790,6 +795,7 @@ body,
 }
 
 @media (pointer: coarse) {
+  .hm-helphint { display: none; }
   .hm-controls-keyboard { display: none; }
   .hm-controls-touch { display: block; }
   .hm-touch.on { display: flex; }

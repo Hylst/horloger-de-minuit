@@ -186,6 +186,15 @@ test("mobile 390 x 844 : commandes tactiles et aucun debordement", async ({ brow
   expect(box!.w).toBeGreaterThanOrEqual(44);
   expect(box!.h).toBeGreaterThanOrEqual(44);
 
+  // Commandes du bandeau superieur (indice et son) : cibles de 44 px minimum.
+  await expect(page.locator("#hm-helphint")).toBeHidden();
+  for (const selector of ["#hm-mute", "#hm-hint"]) {
+    const box = await page.locator(selector).boundingBox();
+    expect(box, `${selector} : cible absente`).not.toBeNull();
+    expect(box!.width, `${selector} : largeur`).toBeGreaterThanOrEqual(44);
+    expect(box!.height, `${selector} : hauteur`).toBeGreaterThanOrEqual(44);
+  }
+
   // Camera tactile : quatre boutons de 44 px qui orbitent et zooment.
   const camSizes = await page.evaluate(() =>
     [...document.querySelectorAll(".hm-cam-btn")].map((item) => {

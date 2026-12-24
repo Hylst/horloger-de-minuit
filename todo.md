@@ -1,3 +1,9 @@
+## Correctif tactile 1.3.1 (24/12/2026)
+
+- [x] Boutons `#hm-hint`, `#hm-mute` et `.hm-btn.round` portés à 44 px minimum.
+- [x] Test E2E mobile des cibles du bandeau supérieur.
+- [ ] Validation sur smartphone Android reel (installation PWA, mode avion, rotation, tactile).
+
 ## PWA et confort mobile 1.3.0 (24/12/2026)
 
 - [x] Manifeste PWA, icones 192/512/maskable et metadonnees iOS/Android.

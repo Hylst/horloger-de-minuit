@@ -1,5 +1,10 @@
 # Fonctionnalités de L'Horloger de Minuit
 
+## Version 1.3.1
+
+- ✅ Boutons d'indice, de son et de réglages du bandeau supérieur à 44 px minimum sur mobile
+- ✅ 26 tests Vitest et 11 E2E Playwright (cibles du bandeau vérifiées en 390 x 844)
+
 ## Version 1.3.0
 
 - ✅ PWA installable : manifeste, icones 192/512/maskable, service worker avec precache du jeu et hors ligne apres la premiere visite

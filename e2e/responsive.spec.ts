@@ -82,12 +82,19 @@ test("matrice mobile, paysage et commandes tactiles dans l'ecran", async ({ brow
           const r = el.getBoundingClientRect();
           return { selector, w: r.width, h: r.height, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
         });
-      return { touch: grab("#hm-touch .hm-touch-btn"), cam: grab(".hm-cam-btn"), settings: grab("#hm-settings-btn") };
+      return {
+        touch: grab("#hm-touch .hm-touch-btn"),
+        cam: grab(".hm-cam-btn"),
+        settings: grab("#hm-settings-btn"),
+        top: grab("#hm-hint, #hm-mute"),
+      };
     });
     expect(groups.touch.length, `${label} : commandes tactiles`).toBeGreaterThanOrEqual(4);
     expect(groups.cam.length, `${label} : camera tactile`).toBe(4);
     expect(groups.settings.length, `${label} : reglages`).toBe(1);
-    for (const item of [...groups.touch, ...groups.cam, ...groups.settings]) {
+    expect(groups.top.length, `${label} : bandeau superieur`).toBe(2);
+    await expect(page.locator("#hm-helphint")).toBeHidden();
+    for (const item of [...groups.touch, ...groups.cam, ...groups.settings, ...groups.top]) {
       expect(item.w, `${label} : ${item.selector} largeur`).toBeGreaterThanOrEqual(44);
       expect(item.h, `${label} : ${item.selector} hauteur`).toBeGreaterThanOrEqual(44);
       expect(item.left, `${label} : ${item.selector} gauche`).toBeGreaterThanOrEqual(-1);

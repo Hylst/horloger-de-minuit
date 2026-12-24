@@ -1,3 +1,9 @@
+# Version 1.3.1 (24/12/2026)
+
+- Boutons du bandeau supérieur tactile portés à 44 px minimum : indice « Murmure du temps », son et réglages ronds, sans débordement en 392 px de large.
+- Test E2E mobile étendu aux cibles `#hm-mute` et `#hm-hint` (44 px minimum).
+- Indice clavier « H : commandes » masqué sur pointeur grossier (inutile au doigt et trop petit en paysage).
+
 # Version 1.3.0 (24/12/2026)
 
 - PWA installable et hors ligne : manifeste, icones 192, 512 et maskable, service worker genere au build qui precache le HTML, les icones, les polices et les ressources locales du jeu ; cache versionne par hash et purge des anciens caches a l'activation.
