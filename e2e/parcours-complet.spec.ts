@@ -250,10 +250,10 @@ const KEY_DIRS: Array<{ keys: string[]; dx: number; dz: number }> = [
   { keys: ["w"], dx: 0, dz: -1 },
   { keys: ["d"], dx: 1, dz: 0 },
   { keys: ["s"], dx: 0, dz: 1 },
-  { keys: ["q"], dx: -1, dz: 0 },
+  { keys: ["a"], dx: -1, dz: 0 },
   { keys: ["w", "d"], dx: 1, dz: -1 },
-  { keys: ["w", "q"], dx: -1, dz: -1 },
-  { keys: ["s", "q"], dx: -1, dz: 1 },
+  { keys: ["w", "a"], dx: -1, dz: -1 },
+  { keys: ["s", "a"], dx: -1, dz: 1 },
   { keys: ["s", "d"], dx: 1, dz: 1 },
 ];
 

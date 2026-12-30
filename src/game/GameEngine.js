@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { GameState, WORLD, clamp, damp, dampAngle, lerp, smoothstep } from './Config.js';
+import { GameState, WORLD, clamp, damp, dampAngle, hintReady, hintWaitSeconds, lerp, smoothstep } from './Config.js';
 import { TemporalCausalityEngine } from './TemporalCausalityEngine.js';
 import { VillageDioramaBuilder, TITLE_LAMP } from './VillageDioramaBuilder.js';
 import { ClockmakerAvatar } from './ClockmakerAvatar.js';
@@ -157,6 +157,18 @@ export class GameEngine {
       onHint: () => this.requestHint(),
       onMute: () => this.toggleMute(),
       onSettings: (patch) => this.applySettings(patch),
+      onSettingsToggle: (open) => {
+        if (open) {
+          this.keys.clear();
+          this.mouse.bubble = false;
+          this.mouse.orbit = false;
+          this.touch.bubble = false;
+          this.touch.dir = 0;
+          this.ui.setTouchBubble(false);
+        } else {
+          this.canvas.focus({ preventScroll: true });
+        }
+      },
       onCamera: (action) => this.touchCamera(action),
       onReplay: () => {
         this.save = clearProgress(this.save);
@@ -250,14 +262,24 @@ export class GameEngine {
     this.onKeyDown = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const code = e.code || k;
+      // Panneau de reglages ouvert : le clavier reste au service des curseurs,
+      // de la fermeture par Echap et de la navigation, pas du jeu.
+      if (this.ui.settingsOpen) {
+        if (k === 'Escape') {
+          e.preventDefault();
+          this.ui.toggleSettings(false);
+        }
+        return;
+      }
+      const target = e.target;
+      const tag = target && target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       this.shift = e.shiftKey;
       if (k === ' ' || k.startsWith('Arrow')) e.preventDefault();
       this.keys.add(k);
+      this.keys.add(code);
       if (e.repeat) return;
-      if (k === 'Escape' && this.ui.settingsOpen) {
-        this.ui.toggleSettings(false);
-        return;
-      }
       if (this.state === GameState.TITLE_MACRO) {
         if (k === 'Enter') this.start(false);
         return;
@@ -271,6 +293,7 @@ export class GameEngine {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       this.shift = e.shiftKey;
       this.keys.delete(k);
+      if (e.code) this.keys.delete(e.code);
     };
     this.onBlur = () => {
       this.keys.clear();
@@ -288,7 +311,7 @@ export class GameEngine {
     this.onContext = (e) => e.preventDefault();
     this.onPointerDown = (e) => {
       c.focus({ preventScroll: true });
-      if (this.state === GameState.TITLE_MACRO) return;
+      if (this.state === GameState.TITLE_MACRO || this.ui.settingsOpen) return;
       try {
         c.setPointerCapture(e.pointerId);
       } catch (err) {
@@ -343,7 +366,7 @@ export class GameEngine {
     };
     this.onWheel = (e) => {
       e.preventDefault();
-      if (this.state === GameState.TITLE_MACRO) return;
+      if (this.state === GameState.TITLE_MACRO || this.ui.settingsOpen) return;
       this.cam.tDist = clamp(this.cam.tDist * Math.exp(e.deltaY * 0.0012), 7, 72);
     };
     c.addEventListener('contextmenu', this.onContext);
@@ -367,7 +390,7 @@ export class GameEngine {
   }
 
   clickMove(e) {
-    if (this.state === GameState.PUZZLE_SOLVED_CUTSCENE) return;
+    if (this.state === GameState.PUZZLE_SOLVED_CUTSCENE || this.ui.settingsOpen) return;
     this.setNdc(e);
     const p = this._ray.ray.intersectPlane(this._plane, this._v);
     if (p) this.avatar.setTarget(p);
@@ -516,14 +539,15 @@ export class GameEngine {
       this.ui.showHint("Approche-toi d'une scène figée : le Temps ne murmure qu'à ceux qui écoutent de près.", 6500);
       return;
     }
-    if (this.stuck[q.id] >= 90) {
-      const st = this.hintStage[q.id];
+    const st = this.hintStage[q.id] ?? 0;
+    if (hintReady(st, this.stuck[q.id])) {
       this.ui.showHint(q.hints[Math.min(st, q.hints.length - 1)], 13000);
       this.hintStage[q.id] = Math.min(q.hints.length - 1, st + 1);
-      this.stuck[q.id] = 60; // prochain murmure dans ~30 s
+      this.stuck[q.id] = 0;
       this.audio.chime(2);
     } else {
-      this.ui.showHint('Le Temps se tait encore… observe un peu plus longtemps.', 4500);
+      const wait = hintWaitSeconds(st, this.stuck[q.id]);
+      this.ui.showHint(`Le Temps se tait encore… observe ${wait} s de plus.`, 4500);
     }
   }
 
@@ -605,16 +629,17 @@ export class GameEngine {
     const t = this.time;
     const playing = this.state === GameState.PLAYING;
     const finale = this.state === GameState.MIDNIGHT_FINALE;
+    const blocked = !!this.ui.settingsOpen;
     const cam = this.cam;
     const keys = this.keys;
     const key = (k) => keys.has(k);
 
     // ---- entrées ----
-    if (!playing && this.touch.bubble) {
+    if ((!playing || blocked) && this.touch.bubble) {
       this.touch.bubble = false;
       this.ui.setTouchBubble(false);
     }
-    const wantBubble = (key(' ') || this.mouse.bubble || this.touch.bubble) && playing;
+    const wantBubble = !blocked && (key(' ') || this.mouse.bubble || this.touch.bubble) && playing;
     let dir = 0;
     if (wantBubble) {
       if (key('d') || key('ArrowRight')) dir += 1;
@@ -625,19 +650,23 @@ export class GameEngine {
     }
     let fwd = 0;
     let str = 0;
-    if (playing || finale) {
-      if (key('z') || key('w') || key('ArrowUp')) fwd += 1;
-      if (key('s') || key('ArrowDown')) fwd -= 1;
+    if ((playing || finale) && !blocked) {
+      // Deplacements physiques ZQSD / WASD : les codes de touche marchent sur
+      // les deux dispositions sans conflit avec la rotation de camera.
+      if (key('KeyW') || key('ArrowUp')) fwd += 1;
+      if (key('KeyS') || key('ArrowDown')) fwd -= 1;
       if (!wantBubble) {
-        if (key('d') || key('ArrowRight')) str += 1;
-        if (key('q') || key('ArrowLeft')) str -= 1;
+        if (key('KeyD') || key('ArrowRight')) str += 1;
+        if (key('KeyA') || key('ArrowLeft')) str -= 1;
       }
     }
-    // rotation orbitale au clavier (A / E)
+    // rotation orbitale au clavier : A/E sur AZERTY, Q/E sur QWERTY
     const eReserved = playing && this.allSolved() && this.nearConsole();
-    if (key('a')) cam.tYaw -= 1.7 * dt;
-    if (key('e') && !eReserved) cam.tYaw += 1.7 * dt;
-    if (key('a') || key('e') || this.mouse.orbit) this.finaleCinematic = 0;
+    const camLeft = !blocked && !wantBubble && key('KeyQ');
+    const camRight = !blocked && !wantBubble && key('KeyE') && !eReserved;
+    if (camLeft) cam.tYaw -= 1.7 * dt;
+    if (camRight) cam.tYaw += 1.7 * dt;
+    if (camLeft || camRight || this.mouse.orbit) this.finaleCinematic = 0;
     const fx = -Math.sin(cam.yaw);
     const fz = -Math.cos(cam.yaw);
     const rx = Math.cos(cam.yaw);
@@ -652,11 +681,11 @@ export class GameEngine {
       speedMul: 1,
       cast: wantBubble,
       flow: wantBubble ? this.temporal.flow || dir * 0.3 : 0,
-      enabled: playing || finale,
+      enabled: (playing || finale) && !blocked,
     });
 
     // ---- moteur temporel ----
-    this.temporal.update(dt, { bubbleActive: wantBubble, dir, fine: this.shift, feet: this.avatar.pos, enabled: playing });
+    this.temporal.update(dt, { bubbleActive: wantBubble, dir, fine: this.shift, feet: this.avatar.pos, enabled: playing && !blocked });
     if (wantBubble !== this.prevBubble) {
       this.prevBubble = wantBubble;
       wantBubble ? this.audio.bubbleOpen() : this.audio.bubbleClose();
@@ -711,10 +740,10 @@ export class GameEngine {
     const p = this.avatar.pos;
     const q = this.currentQuarter();
     // minuteurs d'« indice doux » : le joueur reste dans un quartier non résolu
-    if (q && !q.solved) {
+    if (q && !q.solved && !this.ui.settingsOpen) {
       this.stuck[q.id] += dt;
     }
-    const ready = !!(q && !q.solved && this.stuck[q.id] >= 90);
+    const ready = !!(q && !q.solved && hintReady(this.hintStage[q.id] ?? 0, this.stuck[q.id]));
     this.ui.setHintReady(ready);
 
     let key = null;

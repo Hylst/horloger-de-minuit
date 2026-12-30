@@ -60,7 +60,7 @@ export class UIManager {
       nums += `<text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-family="Cinzel,Georgia,serif" fill="#e9c46a" opacity="0.9">${rom[i]}</text>`;
     }
     const gearPoly = gearPoints(11, 22, 17.5);
-    const mkGear = (id, letter, x, y) => `<div class="hm-gear" data-q="${id}" style="left:${x}px;top:${y}px"><svg viewBox="-24 -24 48 48"><polygon class="g-body" points="${gearPoly}"/><circle class="g-hole" r="9"/></svg><span>${letter}</span></div>`;
+    const mkGear = (id, letter, x, y) => `<div class="hm-gear" data-q="${id}" aria-hidden="true" style="left:${x}px;top:${y}px"><svg viewBox="-24 -24 48 48"><polygon class="g-body" points="${gearPoly}"/><circle class="g-hole" r="9"/></svg><span>${letter}</span></div>`;
     ui.innerHTML = `
       <section class="hm-title" id="hm-title">
         <button class="hm-btn round hm-settings-open hm-title-settings" id="hm-settings-title" type="button" aria-label="Réglages" title="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2"/></svg></button>
@@ -69,11 +69,12 @@ export class UIManager {
           <h1 class="hm-h1">L'HORLOGER<small>DE</small>MINUIT</h1>
           <div class="hm-flourish"></div>
           <p class="hm-sub">Un village retient son souffle, deux secondes avant le jour nouveau.<br/>Toi seul peux faire glisser l'instant.</p>
+          <p class="hm-objective">Brisez les quatre sceaux de glace, un par quartier, puis remontez le mécanisme au sommet de la tour.</p>
           <button class="hm-enter" id="hm-enter">ENTRER DANS L'INSTANT</button>
           <button class="hm-enter hm-enter-free" id="hm-enter-free" type="button" hidden>MINUIT LIBRE</button>
           <div class="hm-controls hm-glass hm-controls-keyboard">
             <div><b>Z</b><b>Q</b><b>S</b><b>D</b> ou flèches : marcher · <b>Clic</b> sur le sol : s'y rendre</div>
-            <div><b>Clic droit</b>+glisser ou <b>A</b>/<b>E</b> : tourner · <b>Molette</b> : zoom</div>
+            <div><b>Clic droit</b>+glisser ou <b>A</b>/<b>E</b> (AZERTY) / <b>Q</b>/<b>E</b> (QWERTY) : tourner · <b>Molette</b> : zoom</div>
             <div><b>Espace</b> maintenu : Bulle Chronos · <b>D</b>/<b>→</b> avance · <b>Q</b>/<b>←</b> rembobine</div>
             <div><b>F</b> ou clic molette : Sablier d'Ancre · <b>Maj</b> : réglage fin</div>
           </div>
@@ -118,21 +119,22 @@ export class UIManager {
             <button class="hm-btn round" id="hm-mute" type="button" title="Son" aria-label="Couper le son" aria-pressed="false"><svg id="hm-mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
             <button class="hm-btn round hm-settings-open" id="hm-settings-btn" type="button" title="Réglages" aria-label="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2"/></svg></button>
           </div>
-          <div class="hm-hintcard hm-glass" id="hm-hintcard"></div>
+          <div class="hm-hintcard hm-glass" id="hm-hintcard" role="status" aria-live="polite" aria-atomic="true"></div>
         </div>
-        <div class="hm-toast hm-glass" id="hm-toast"></div>
+        <div class="hm-toast hm-glass" id="hm-toast" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="hm-prompt hm-glass" id="hm-prompt"></div>
-        <div class="hm-narration hm-glass" id="hm-narr"></div>
+        <div class="hm-narration hm-glass" id="hm-narr" role="status" aria-live="polite" aria-atomic="true"></div>
         <section class="hm-bubble-panel hm-glass" id="hm-bubble-panel" aria-labelledby="hm-bubble-title" hidden>
           <div class="hm-bubble-title" id="hm-bubble-title">Objets rembobinables</div>
           <ul class="hm-bubble-list" id="hm-bubble-list"></ul>
         </section>
         <button class="hm-helphint" id="hm-helphint" type="button" aria-expanded="false">H : commandes</button>
         <div class="hm-help hm-glass" id="hm-help">
-          <span class="hm-key">ZQSD</span> marcher · <span class="hm-key">Clic</span> aller<br/>
-          <span class="hm-key">A</span><span class="hm-key">E</span> / clic droit : tourner · <span class="hm-key">Molette</span> zoom<br/>
+          <b>But :</b> brisez les 4 sceaux de glace (un par quartier), puis remontez le mécanisme de la tour avec <span class="hm-key">E</span>.<br/>
+          <span class="hm-key">ZQSD</span> / <span class="hm-key">WASD</span> marcher · <span class="hm-key">Clic</span> aller<br/>
+          <span class="hm-key">A</span><span class="hm-key">E</span> (AZERTY) / <span class="hm-key">Q</span><span class="hm-key">E</span> (QWERTY) / clic droit : tourner · <span class="hm-key">Molette</span> zoom<br/>
           <span class="hm-key">Espace</span> bulle · <span class="hm-key">D</span> avance · <span class="hm-key">Q</span> rembobine<br/>
-          <span class="hm-key">Maj</span> réglage fin · <span class="hm-key">F</span> sablier<br/>
+          <span class="hm-key">Maj</span> réglage fin · <span class="hm-key">F</span> sablier · <span class="hm-key">H</span> aide<br/>
           Tactile : toucher le sol, <span class="hm-key">Bulle</span>, <span class="hm-key">◀</span> / <span class="hm-key">▶</span>, <span class="hm-key">Sablier</span>, <span class="hm-key">Action</span><br/>
           Caméra tactile : <span class="hm-key">⟲</span> <span class="hm-key">⟳</span> <span class="hm-key">+</span> <span class="hm-key">−</span> sur le bord
         </div>
@@ -279,7 +281,27 @@ export class UIManager {
     q('hm-flaner').addEventListener('click', () => {
       this.el.finale.classList.remove('on');
     });
-    q('hm-replay').addEventListener('click', () => this.cb.onReplay && this.cb.onReplay());
+    // Revivre l'instant efface la progression : un premier clic arme la
+    // confirmation, un second clic dans les 5 secondes efface vraiment.
+    const replayBtn = q('hm-replay');
+    const resetReplay = () => {
+      this.replayArmed = false;
+      clearTimeout(this.replayTimer);
+      replayBtn.textContent = "REVIVRE L'INSTANT";
+      replayBtn.classList.remove('armed');
+    };
+    replayBtn.addEventListener('click', () => {
+      if (!this.replayArmed) {
+        this.replayArmed = true;
+        replayBtn.textContent = "CONFIRMER L'EFFACEMENT ?";
+        replayBtn.classList.add('armed');
+        clearTimeout(this.replayTimer);
+        this.replayTimer = setTimeout(resetReplay, 5000);
+        return;
+      }
+      resetReplay();
+      if (this.cb.onReplay) this.cb.onReplay();
+    });
     [this.el.settingsTitle, this.el.settingsBtn].forEach((btn) => {
       btn.addEventListener('click', () => this.toggleSettings());
     });
@@ -311,9 +333,11 @@ export class UIManager {
 
   toggleSettings(force) {
     const open = typeof force === 'boolean' ? force : !this.settingsOpen;
+    if (open === !!this.settingsOpen) return;
     this.settingsOpen = open;
     this.el.settings.hidden = !open;
     [this.el.settingsTitle, this.el.settingsBtn].forEach((btn) => btn.setAttribute('aria-expanded', open ? 'true' : 'false'));
+    if (this.cb.onSettingsToggle) this.cb.onSettingsToggle(open);
     if (open) this.el.music.focus({ preventScroll: true });
   }
 
@@ -472,13 +496,16 @@ export class UIManager {
       }
     } else {
       const mode = s.final ? 'final' : s.bubble ? 'empty' : 'stase';
-      if (L.mode !== mode) {
+      const solvedCount = Array.isArray(s.solved) ? s.solved.filter(Boolean).length : 0;
+      const staseLabel = solvedCount >= 4 ? '4/4 sceaux · monte à la tour' : `le village est en stase · ${solvedCount}/4 sceaux`;
+      if (L.mode !== mode || L.staseLabel !== staseLabel) {
         L.mode = mode;
         L.label = null;
+        L.staseLabel = staseLabel;
         this.el.hand.setAttribute('transform', mode === 'final' ? 'rotate(360 100 100)' : 'rotate(300 100 100)');
         this.el.arc.setAttribute('d', arcPath(100, 100, 50, 300, mode === 'final' ? 360 : 300.2));
         this.digitalNode.nodeValue = mode === 'final' ? '00:00:00' : '23:59:58';
-        this.el.dlabel.textContent = mode === 'final' ? 'le temps danse à nouveau' : mode === 'empty' ? 'rien dans la bulle' : 'le village est en stase';
+        this.el.dlabel.textContent = mode === 'final' ? 'le temps danse à nouveau' : mode === 'empty' ? 'rien dans la bulle' : staseLabel;
       }
     }
     // Objets rembobinables a portee : nom et etat, lisibles sans distinction de couleur.

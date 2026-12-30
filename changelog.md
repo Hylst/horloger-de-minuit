@@ -1,3 +1,12 @@
+# Version 1.4.0 (30/12/2026)
+
+- Contrôles clavier : déplacements ZQSD et WASD reconnus par la position physique des touches, caméra au clavier avec A/E sur AZERTY et Q/E sur QWERTY, sans conflit avec les déplacements. Aide et écran titre mis à jour.
+- Réglages : le panneau ouvert garde le clavier pour les curseurs (les flèches règlent les volumes), le jeu ne bouge plus et la Bulle ne s'ouvre plus pendant les réglages ; Échap ferme et le focus revient au canvas.
+- Murmure du temps : le premier indice d'un quartier est donné tout de suite, les suivants demandent 20 secondes d'observation avec compte à rebours affiché ; l'état prêt du bouton suit cette règle.
+- Objectif et progression : but du jeu affiché sur l'écran titre et dans l'aide, compteur de sceaux dans la montre (`0/4 sceaux`, puis `4/4 sceaux · monte à la tour`), messages d'indice, de narration et de toast annoncés en `aria-live`.
+- Revivre l'instant : un premier clic demande confirmation avant d'effacer la progression, un second clic dans les cinq secondes efface et relance.
+- Documentation source alignée (PWA plein écran, 27 tests Vitest, 15 parcours Playwright).
+
 # Version 1.3.1 (24/12/2026)
 
 - Boutons du bandeau supérieur tactile portés à 44 px minimum : indice « Murmure du temps », son et réglages ronds, sans débordement en 392 px de large.

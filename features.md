@@ -1,5 +1,14 @@
 # Fonctionnalités de L'Horloger de Minuit
 
+## Version 1.4.0
+
+- ✅ Contrôles clavier : ZQSD/WASD par position physique, caméra A/E sur AZERTY et Q/E sur QWERTY, sans conflit
+- ✅ Réglages au clavier : les flèches règlent les volumes, le jeu ne bouge plus pendant les réglages, Échap ferme et le focus revient au canvas
+- ✅ Murmure du temps : premier indice immédiat par quartier, puis 20 secondes entre les indices avec compte à rebours
+- ✅ Objectif et progression visibles : but sur l'écran titre et dans l'aide, compteur `0/4 sceaux` sous la montre, annonces `aria-live`
+- ✅ Revivre l'instant avec confirmation en deux clics avant d'effacer la progression
+- ✅ 27 tests Vitest et 15 parcours Playwright (dont 4 dédiés au confort clavier, aux réglages, aux indices et à la confirmation)
+
 ## Version 1.3.1
 
 - ✅ Boutons d'indice, de son et de réglages du bandeau supérieur à 44 px minimum sur mobile

@@ -1,3 +1,12 @@
+## Confort et lisibilité 1.4.0 (30/12/2026)
+
+- [x] Déplacements ZQSD/WASD par codes physiques et caméra A/E ou Q/E selon le clavier.
+- [x] Réglages : flèches sur les curseurs, jeu bloqué pendant les réglages, Échap et retour du focus au canvas.
+- [x] Murmure du temps : premier indice immédiat, puis 20 s entre les indices avec compte à rebours.
+- [x] Objectif et progression `0/4` à `4/4 sceaux` visibles, messages en `aria-live`.
+- [x] Confirmation en deux clics avant de revivre l'instant.
+- [ ] Validation sur smartphone Android réel (installation PWA, mode avion, rotation, tactile).
+
 ## Correctif tactile 1.3.1 (24/12/2026)
 
 - [x] Boutons `#hm-hint`, `#hm-mute` et `.hm-btn.round` portés à 44 px minimum.

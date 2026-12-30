@@ -20,6 +20,21 @@ export const WORLD = Object.freeze({
   TOWER_R: 3.35,
 });
 
+// Murmure du temps : le premier indice d'un quartier est disponible tout de suite,
+// les suivants demandent une courte observation de 20 secondes.
+export const HINT_COOLDOWN = 20;
+
+export function hintReady(stage, elapsed) {
+  if (!Number.isFinite(elapsed)) return false;
+  return stage === 0 || elapsed >= HINT_COOLDOWN;
+}
+
+export function hintWaitSeconds(stage, elapsed) {
+  if (hintReady(stage, elapsed)) return 0;
+  const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
+  return Math.max(1, Math.ceil(HINT_COOLDOWN - safeElapsed));
+}
+
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smoothstep = (a, b, x) => {

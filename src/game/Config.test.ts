@@ -2,10 +2,13 @@
 import { describe, expect, it } from "vitest";
 import {
   GameState,
+  HINT_COOLDOWN,
   WORLD,
   clamp,
   dampAngle,
   formatLocalTime,
+  hintReady,
+  hintWaitSeconds,
   lerp,
   mulberry32,
   octagonMargin,
@@ -62,6 +65,19 @@ describe("Config", () => {
     expect(Object.isFrozen(GameState)).toBe(true);
     expect(GameState.PLAYING).toBe("PLAYING");
     expect(GameState.MIDNIGHT_FINALE).toBe("MIDNIGHT_FINALE");
+  });
+
+  it("accorde le premier murmure tout de suite puis respecte le delai de 20 s", () => {
+    expect(HINT_COOLDOWN).toBe(20);
+    expect(hintReady(0, 0)).toBe(true);
+    expect(hintReady(1, 0)).toBe(false);
+    expect(hintReady(1, 19.9)).toBe(false);
+    expect(hintReady(1, 20)).toBe(true);
+    expect(hintReady(2, 20)).toBe(true);
+    expect(hintWaitSeconds(0, 0)).toBe(0);
+    expect(hintWaitSeconds(1, 0)).toBe(20);
+    expect(hintWaitSeconds(1, 4.2)).toBe(16);
+    expect(hintWaitSeconds(1, 20)).toBe(0);
   });
 });
 

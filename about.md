@@ -9,4 +9,4 @@ Le jeu est intégralement procédural : aucun modèle ni fichier audio externe. 
 
 Jeu imaginé et dirigé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés par IA, sons synthétisés en Web Audio.
 
-Le jeu est installable comme PWA et se relance hors ligne apres une premiere visite.
+Le jeu est installable comme PWA en plein écran et se relance hors ligne après une première visite. L'objectif, la progression des sceaux, les indices progressifs et la confirmation avant de revivre l'instant accompagnent le joueur sans rien retirer de la contemplation du diorama.
