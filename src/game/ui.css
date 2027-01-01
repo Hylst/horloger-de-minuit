@@ -918,3 +918,62 @@ body,
 @media (max-height: 460px) and (max-width: 800px) {
   .hm-bubble-panel { top: 150px; width: 196px; }
 }
+
+/* ---------- ecran de chargement statique (index.html) ---------- */
+#hm-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 42%, #0c1740 0%, #04060f 70%);
+  color: #f6e9c8;
+  font-family: var(--serif-body);
+}
+.hm-boot-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; text-align: center; }
+.hm-boot-kicker { font-family: "Cinzel", Georgia, serif; letter-spacing: 0.34em; font-size: 12px; color: #ffe39a; }
+.hm-boot-title { font-family: "Cinzel", Georgia, serif; font-size: clamp(24px, 5vw, 42px); letter-spacing: 0.14em; }
+.hm-boot-text { font-size: 15px; color: #d9c9a0; }
+.hm-boot-ring {
+  width: 46px;
+  height: 46px;
+  margin-top: 10px;
+  border-radius: 50%;
+  border: 2px solid rgba(217, 169, 63, 0.25);
+  border-top-color: #ffd36a;
+  animation: hm-boot-spin 1.1s linear infinite;
+}
+@keyframes hm-boot-spin { to { transform: rotate(360deg); } }
+
+.hm-setting-check { justify-content: space-between; min-height: 44px; }
+.hm-setting-check input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  margin: 10px;
+  accent-color: #d9a93f;
+  pointer-events: auto;
+}
+
+/* ---------- compteur de performance (?debug) ---------- */
+.hm-perf {
+  position: fixed;
+  left: 6px;
+  bottom: 6px;
+  z-index: 150;
+  max-width: calc(100vw - 12px);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(217, 169, 63, 0.45);
+  background: rgba(4, 6, 15, 0.82);
+  color: #f6e9c8;
+  font: 10px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-boot-ring { animation: none; }
+}

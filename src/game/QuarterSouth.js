@@ -6,6 +6,7 @@ import { TemporalEntity } from './TemporalCausalityEngine.js';
 import { stdMat, glowMat, brassMat, shadowify, snowTexture, starGeometry, glowSprite, woodTexture } from './Procedural.js';
 import { makeFigure, poseFigure, applause } from './Characters.js';
 import { makeFir, makeSnowman, makeCrateStack, makeBarrel } from './Architecture.js';
+import { compactFigure, compactGroupMeshes, markDynamic } from './merge.js';
 
 const HILL = { cx: -4.5, cz: 14.8, R: 6.3, H: 3.2 };
 export const hillRel = (dx, dz) => {
@@ -38,6 +39,10 @@ function sOf(t) {
   return S_RAMP1;
 }
 
+const _ballPos = new THREE.Vector3();
+const _ballE = new THREE.Vector3();
+const _ballB = new THREE.Vector3(BRAZIER.x, 2.05, BRAZIER.z);
+
 function ballAt(t, father) {
   const safe = father ? father.safe : false;
   const raw = sOf(t);
@@ -50,7 +55,7 @@ function ballAt(t, father) {
     crashAmt = clamp((raw - S_CONTACT) / 0.8, 0, 1);
   }
   const r = rad(s);
-  const pos = new THREE.Vector3();
+  const pos = _ballPos;
   let spin;
   if (t < 0.8 || crashed) {
     const [x, z] = pathXZ(s);
@@ -59,9 +64,8 @@ function ballAt(t, father) {
   } else {
     const [ex, ez] = pathXZ(S_RAMP1);
     const u = (t - 0.8) / 0.2;
-    const E = new THREE.Vector3(ex, 1.0 + RMAX, ez);
-    const B = new THREE.Vector3(BRAZIER.x, 2.05, BRAZIER.z);
-    pos.lerpVectors(E, B, u);
+    _ballE.set(ex, 1.0 + RMAX, ez);
+    pos.lerpVectors(_ballE, _ballB, u);
     pos.y += 4 * 2.4 * u * (1 - u);
     spin = S_RAMP1 / RMAX + u * 9;
   }
@@ -77,7 +81,10 @@ function ballAt(t, father) {
   };
 }
 
-const ladderPos = (k) => LADDER0.clone().lerp(LADDER1, k).add(new THREE.Vector3(0, 0, -0.34));
+const _ladderOffset = new THREE.Vector3(0, 0, -0.34);
+const _fatherPos = new THREE.Vector3();
+const _fatherTmp = new THREE.Vector3();
+const ladderPos = (k, out = _fatherTmp) => out.copy(LADDER0).lerp(LADDER1, k).add(_ladderOffset);
 const sm = (u) => u * u * (3 - 2 * u);
 
 function fatherAt(t) {
@@ -87,29 +94,31 @@ function fatherAt(t) {
   let heading = 0;
   if (t < 0.5) {
     k = 0.1 + 0.8 * (t / 0.5);
-    pos = ladderPos(k);
+    pos = _fatherPos.copy(ladderPos(k));
     phase = 'climb';
   } else if (t < 0.72) {
     k = 0.9 + 0.07 * ((t - 0.5) / 0.22);
-    pos = ladderPos(k);
+    pos = _fatherPos.copy(ladderPos(k));
     phase = 'reach';
   } else if (t < 0.86) {
     k = 0.97 * (1 - sm((t - 0.72) / 0.14));
-    pos = ladderPos(k);
+    pos = _fatherPos.copy(ladderPos(k));
     phase = 'descend';
   } else if (t < 0.92) {
     const u = sm((t - 0.86) / 0.06);
-    pos = ladderPos(0).lerp(WALK_TO, u);
+    pos = _fatherPos.copy(ladderPos(0)).lerp(WALK_TO, u);
     pos.y = 0;
     phase = 'walk';
     heading = Math.atan2(WALK_TO.x - LADDER0.x, WALK_TO.z - LADDER0.z);
   } else {
-    pos = WALK_TO.clone();
+    pos = _fatherPos.copy(WALK_TO);
     phase = 'idle';
     heading = 0.3;
   }
   return { pos, k, phase, heading, starPlaced: t >= 0.72, safe: t >= 0.88, ladderPresent: t < 0.88 };
 }
+
+const _handPos = new THREE.Vector3();
 
 export function buildSouthQuarter(world) {
   const root = new THREE.Group();
@@ -178,6 +187,7 @@ export function buildSouthQuarter(world) {
   const starHalo = glowSprite(0xffd36a, 3.0, 0.7);
   star.add(starMesh, starHalo);
   root.add(star);
+  markDynamic(star);
 
   // échelle
   const ladder = new THREE.Group();
@@ -201,6 +211,8 @@ export function buildSouthQuarter(world) {
   ladder.add(ladderBody);
   shadowify(ladder);
   root.add(ladder);
+  markDynamic(ladder);
+  compactGroupMeshes(ladderBody);
   world.addCircle(LADDER0.x, LADDER0.z, 0.5);
 
   // ---------- brasero en surchauffe ----------
@@ -241,6 +253,7 @@ export function buildSouthQuarter(world) {
   const fireGlow = glowSprite(0xff7a2a, 4.2, 0.8);
   fireGlow.position.y = 2.4;
   braz.add(fireGlow);
+  markDynamic(...flames, fireGlow);
   shadowify(braz, true, false);
   root.add(braz);
   world.addCircle(BRAZIER.x, BRAZIER.z, 0.8);
@@ -264,6 +277,7 @@ export function buildSouthQuarter(world) {
   );
   smallFlame.position.set(15.5, 0.75, 12.4);
   root.add(smallFlame);
+  markDynamic(smallFlame);
   let steamDone = false;
 
   // ---------- boule de neige ----------
@@ -281,11 +295,14 @@ export function buildSouthQuarter(world) {
   ball.castShadow = true;
   ball.receiveShadow = true;
   root.add(ball);
+  markDynamic(ball);
   const rollAxis = new THREE.Vector3(D.z, 0, -D.x).normalize();
 
   // ---------- entités temporelles ----------
   const fig = makeFigure({ scale: 1.05, coat: 0x3a5a8a, pants: 0x2a2a3a, hat: 'cap', hatColor: 0x8a2a2a, scarf: 0xc83a3a });
   root.add(fig);
+  markDynamic(fig);
+  compactFigure(fig, { legsAnimated: true });
   const heldStarOffset = new THREE.Vector3();
   const father = new TemporalEntity({
     id: 'father',
@@ -329,7 +346,7 @@ export function buildSouthQuarter(world) {
       else poseFigure(fig, { rArm: [-2.7, 0.3 + Math.sin(world.time * 5) * 0.12], lArm: [0, -0.2], headX: -0.1 });
       // étoile : dans la main, puis au sommet du sapin
       heldStarOffset.set(0.2, 1.35 * 1.05, 0.25);
-      const hand = s.pos.clone().add(heldStarOffset);
+      const hand = _handPos.copy(s.pos).add(heldStarOffset);
       const m = smoothstep(0.5, 0.72, e.t);
       star.position.copy(hand).lerp(STAR_TOP, m);
       star.rotation.y = e.t * 12;

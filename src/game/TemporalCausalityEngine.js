@@ -76,7 +76,7 @@ export class TemporalCausalityEngine {
   }
 
   inputsFor(e) {
-    const inputs = {};
+    const inputs = e._inputs || (e._inputs = {});
     for (const d of e.dependsOn) inputs[d] = this.map[d] ? this.map[d].state : null;
     return inputs;
   }

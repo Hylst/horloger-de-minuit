@@ -15,7 +15,7 @@ Le village est figé à 23:59:58. Quatre sceaux de glace retiennent l'aiguille d
 - Pendant la Bulle, le panneau « Objets rembobinables » liste les mécanismes à portée, leur état et ceux que le Sablier retient. Au Carillon des Automates, les formes rond, losange et triangle permettent de lire l'ordre sans dépendre des couleurs.
 - Chaque quartier résolu brise un sceau de glace. Une fois les quatre sceaux brisés, montez à la console de la tour et appuyez sur E pour lancer la séquence de minuit.
 - Le bouton Murmure du temps donne tout de suite le premier indice du quartier où vous vous trouvez ; les indices suivants demandent 20 secondes d'observation, avec un compte à rebours affiché si vous redemandez trop tôt.
-- Le bouton Réglages règle les volumes Musique et Effets séparément, coupe le son et choisit la qualité graphique Auto, Basse ou Haute. La progression (quartiers brisés) et les réglages sont sauvegardés localement dans une clé versionnée tolérante aux données abîmées ; Revivre l'instant efface la progression mais garde les réglages.
+- Le bouton Réglages règle les volumes Musique et Effets séparément, coupe le son, choisit la qualité graphique Auto, Basse ou Haute et permet de couper le flou de miniature. La qualité Basse utilise un rendu direct sans post-traitement ; le mode Auto choisit Basse sur tactile ou appareil modeste puis adapte la qualité aux FPS réels. La progression (quartiers brisés) et les réglages sont sauvegardés localement dans une clé versionnée tolérante aux données abîmées ; Revivre l'instant efface la progression mais garde les réglages.
 - Après une première fin, le bouton Minuit libre rouvre le village entier avec les quatre sceaux déjà brisés. Le bouton Revivre l'instant demande une confirmation avant d'effacer la progression.
 
 ## Contrôles
@@ -61,6 +61,8 @@ horloger-de-minuit-game-development/
 │       ├── storage.test.ts
 │       ├── quality.js
 │       ├── quality.test.ts
+│       ├── merge.js
+│       ├── merge.test.ts
 │       ├── TemporalCausalityEngine.js
 │       ├── VillageDioramaBuilder.js
 │       ├── ClockTower.js

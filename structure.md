@@ -2,7 +2,7 @@
 
 - `index.html` : page unique, métadonnées SEO, Open Graph, Twitter et polices locales.
 - `vite.config.ts` : base `/horloger-de-minuit/`, React, Tailwind, single-file et Terser.
-- `src/App.tsx` : monte le moteur dans un repère `<main>` nommé et expose `window.__hm` uniquement avec `?debug` pour les tests.
+- `src/App.tsx` : monte le moteur dans un repère `<main>` nommé après l'écran de chargement statique d'`index.html`, expose `window.__hm` et le compteur de performance uniquement avec `?debug`.
 - `src/game/GameEngine.js` : boucle, machine à états, caméra, entrées clavier, souris et tactiles, post-traitement tilt-shift.
 - `src/game/Config.js` : constantes, géométrie de l'octogone, formatage de l'heure locale et fonctions pures.
 - `src/game/TemporalCausalityEngine.js` : entités temporelles, graphe de dépendances, bulle et sablier.
@@ -13,10 +13,12 @@
 - `src/game/ProceduralAudioSynth.js` : synthèse audio Web Audio et libération du contexte.
 - `src/game/UIManager.js`, `ui.css` : interface DOM, montre à gousset, panneau des objets rembobinables, narration, crédits, caméra tactile, réglages et commandes tactiles.
 - `src/game/storage.js` : sauvegarde versionnée `horloger-de-minuit-v1` (quartiers, fin, réglages), normalisation et tolérance aux données abîmées.
-- `src/game/quality.js` : préréglages de qualité Auto, Basse et Haute (pixel ratio, ombres, bloom, flou).
-- `src/game/Config.test.ts`, `storage.test.ts`, `quality.test.ts`, `audio.test.ts` : 27 tests Vitest.
+- `src/game/quality.js` : préréglages de qualité Auto, Basse (rendu direct) et Haute (post allégé, ombres statiques), et adaptation Auto aux FPS réels.
+- `src/game/merge.js` : fusion statique par matière (couleurs de sommets), compaction des figures et groupes mobiles, regroupement des halos additifs.
+- `src/game/Config.test.ts`, `storage.test.ts`, `quality.test.ts`, `audio.test.ts`, `merge.test.ts` : 39 tests Vitest.
 - `e2e/horloger-de-minuit.spec.ts` : tests Playwright, axe-core et mobile.
 - `e2e/confort.spec.ts` : clavier AZERTY/QWERTY, réglages au clavier, indices progressifs, objectif et confirmation d'effacement.
+- `e2e/performance.spec.ts` : rendu direct en Basse, post et ombres statiques en Haute, bascule à chaud, flou de miniature, écran de chargement et compteur `?debug`.
 - `e2e/responsive.spec.ts`, `e2e/pwa.spec.ts` : matrice d'écrans et relance hors ligne.
 - `public/manifest.webmanifest`, `public/icons/`, `scripts/build-sw.mjs` : PWA plein écran et service worker versionné.
 - `e2e/parcours-complet.spec.ts` : parcours des quatre énigmes et de la finale avec les seules commandes du joueur.

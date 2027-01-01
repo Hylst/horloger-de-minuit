@@ -273,9 +273,8 @@ export class HourglassFX {
     const gs = glowSprite(0xffb050, 2.2, 0.8);
     gs.position.y = 0.65;
     model.add(gs);
-    // la lumière reste toujours dans la scène (intensité 0 au repos) : pas de recompilation de shaders
-    this.light = new THREE.PointLight(0xffaa44, 0, 9, 2);
-    scene.add(this.light);
+    // Le sablier brille par son halo et son verre emissif, sans PointLight
+    // (la scene n'en garde que deux : la tour et le brasero).
 
     this.bubbleMat = fresnelMaterial(0x9fcfff, 2.2);
     this.bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), this.bubbleMat);
@@ -295,15 +294,11 @@ export class HourglassFX {
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.position.y = 0.3;
     this.group.add(this.ground);
-    model.traverse((o) => {
-      if (o.isMesh) o.castShadow = true;
-    });
   }
 
   place(pos) {
     this.pos.copy(pos);
     this.center.set(pos.x, pos.y + 0.5, pos.z);
-    this.light.position.set(pos.x, pos.y + 0.9, pos.z);
     this.group.position.copy(pos);
     this.active = true;
     this.drop = 0;
@@ -318,7 +313,6 @@ export class HourglassFX {
     this.level = damp(this.level, this.active ? 1 : 0, this.active ? 8 : 6, dt);
     if (this.level < 0.01 && !this.active) {
       this.group.visible = false;
-      this.light.intensity = 0;
       return;
     }
     this.group.visible = true;
@@ -338,7 +332,6 @@ export class HourglassFX {
     const s = 0.5 + 0.5 * Math.sin(time * 0.35);
     this.sand[0].scale.setScalar(0.6 + 0.5 * s);
     this.sand[1].scale.setScalar(1.1 - 0.5 * s);
-    this.light.intensity = 6 * lv;
   }
 }
 
@@ -347,6 +340,7 @@ export class HourglassFX {
 /* ------------------------------------------------------------------ */
 const GOLD = new THREE.Color(0xffd27a);
 const EMBER = new THREE.Color(0xff7a55);
+const WHITE = new THREE.Color(0xffffff);
 
 export class GhostTrajectories {
   constructor(scene, samples = 96) {
@@ -450,7 +444,7 @@ export class GhostTrajectories {
       it.line.material.color.copy(col);
       it.line.material.opacity = 0.9 * it.level;
       it.ticks.material.opacity = it.level;
-      it.ticks.material.color.copy(col).lerp(new THREE.Color(0xffffff), 0.45);
+      it.ticks.material.color.copy(col).lerp(WHITE, 0.45);
       const cur = e.state.pos;
       it.marker.position.set(cur.x, cur.y, cur.z);
       const pulse = 1 + 0.18 * Math.sin(time * 6);

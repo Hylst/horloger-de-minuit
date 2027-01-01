@@ -6,6 +6,7 @@ import { TemporalEntity } from './TemporalCausalityEngine.js';
 import { stdMat, glowMat, brassMat, gearGeometry, shadowify, woodTexture, canvasTex } from './Procedural.js';
 import { makeFigure, poseFigure, applause } from './Characters.js';
 import { makeChalet, makeFir, makeLamp } from './Architecture.js';
+import { compactFigure, compactGroupMeshes, markDynamic } from './merge.js';
 
 export const RZ = -15; // axe de la rivière
 export const CRACK0 = 1.0;
@@ -69,6 +70,8 @@ function iceTexture() {
   });
 }
 
+const _skaterPos = new THREE.Vector3();
+
 /** Évalue la trajectoire du patineur (fonction pure). */
 export function skaterAt(t, mill) {
   const lowered = mill ? mill.lowered : true;
@@ -98,7 +101,7 @@ export function skaterAt(t, mill) {
     x = Math.min(x, 4.85);
   }
   return {
-    pos: new THREE.Vector3(x, y, z),
+    pos: _skaterPos.set(x, y, z),
     heading: Math.PI / 2 - Math.atan(dzdx),
     failed,
     fall,
@@ -287,6 +290,9 @@ export function buildNorthQuarter(world) {
   wheelInner.add(hubGear);
   shadowify(wheelOuter, true, false);
   root.add(wheelOuter);
+  markDynamic(wheelInner, mastGear, deckPivot);
+  compactGroupMeshes(wheelInner);
+  compactGroupMeshes(deck);
   world.addCircle(5.05, -20.2, 1.0);
   // glaçons suspendus sous le moulin
   for (let i = 0; i < 6; i++) {
@@ -311,6 +317,7 @@ export function buildNorthQuarter(world) {
   leverGear.position.set(5.15, 0.45, -14.18);
   root.add(leverBase, handlePivot, leverGear);
   shadowify(root, true, true);
+  markDynamic(handlePivot);
   world.addCircle(5.15, -14.5, 0.45);
 
   // ---------- entités temporelles ----------
@@ -342,6 +349,8 @@ export function buildNorthQuarter(world) {
 
   const fig = makeFigure({ scale: 0.8, coat: 0xd24a3a, hat: 'bobble', hatColor: 0xf2c14e, scarf: 0x3a7bd5, skates: true });
   root.add(fig);
+  markDynamic(fig);
+  compactFigure(fig, { legsAnimated: true });
   let wasFalling = false;
   const skater = new TemporalEntity({
     id: 'skater',

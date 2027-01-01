@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   sfx: 0.85,
   muted: false,
   quality: 'auto',
+  tiltBlur: true,
 });
 
 export function defaultSave() {
@@ -31,6 +32,7 @@ export function normalizeSettings(raw) {
     sfx: clamp01(source.sfx, DEFAULT_SETTINGS.sfx),
     muted: source.muted === true,
     quality: QUALITY_VALUES.includes(source.quality) ? source.quality : DEFAULT_SETTINGS.quality,
+    tiltBlur: source.tiltBlur !== false,
   };
 }
 

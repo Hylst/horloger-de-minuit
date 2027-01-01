@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, smoothstep, WORLD } from './Config.js';
 import { stdMat, glowMat, brassMat, gearGeometry, bellGeometry, clockFaceTexture, shadowify, glowSprite } from './Procedural.js';
+import { compactGroupMeshes, markDynamic } from './merge.js';
 
 const SEAL_POS = [
   new THREE.Vector3(0, 7.9, -5.1), // nord
@@ -287,6 +288,20 @@ export class ClockTower {
     this.consoleGlow = glowSprite(0xffd25a, 2.2, 0.0);
     this.consoleGlow.position.set(0, H + 1.4, 4.35);
     g.add(this.consoleGlow);
+    // Parties animees : conservees hors fusion statique ; les autres maillages
+    // de la tour sont regroupes par matiere par mergeStaticWorld.
+    markDynamic(
+      ...this.gears.map((gr) => gr.mesh),
+      ...this.faces.flatMap((f) => [f.hourP, f.minP]),
+      this.bellPivot,
+      this.vane,
+      this.pendulum,
+      ...this.seals.flatMap((s) => [s.group, s.chain]),
+      this.lever,
+      this.consoleGlow
+    );
+    compactGroupMeshes(this.bellPivot);
+    compactGroupMeshes(this.vane);
     this.world.addCircle(0, 0, 3.8);
     this.world.addCircle(0, 4.35, 0.5);
     this.world.heightFns.push((x, z) => {

@@ -128,10 +128,12 @@ export class Sleigh {
     const glow = glowSprite(0xffcf80, 6, 0.5);
     glow.position.set(0, 1.3, 1.5);
     this.inner.add(glow);
-    shadowify(this.inner, true, false);
+    shadowify(this.inner, false, false);
     this.inner.scale.setScalar(1.35);
     this.clock = 0;
     this.pos = new THREE.Vector3();
+    this._tail = new THREE.Vector3();
+    this._axis = new THREE.Vector3(0, 1, 0);
   }
 
   start() {
@@ -162,7 +164,7 @@ export class Sleigh {
     }
     this.santa.userData.parts.armR.rotation.x = -1.0 + Math.sin(c * 4) * 0.2;
     // traînée d'étincelles
-    const tail = new THREE.Vector3(0, 1.0, -1.8).multiplyScalar(1.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.group.rotation.y);
+    const tail = this._tail.set(0, 1.0, -1.8).multiplyScalar(1.35).applyAxisAngle(this._axis, this.group.rotation.y);
     for (let k = 0; k < 4; k++) {
       this.sparks.emitColor(
         x + tail.x + (Math.random() - 0.5) * 0.9,

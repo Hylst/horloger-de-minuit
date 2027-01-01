@@ -34,7 +34,7 @@ describe("sauvegarde de L'Horloger", () => {
     expect(save.version).toBe(SAVE_VERSION);
     expect(save.solved).toEqual([]);
     expect(save.finished).toBe(false);
-    expect(save.settings).toEqual({ music: 0.7, sfx: 0.85, muted: false, quality: "auto" });
+    expect(save.settings).toEqual({ music: 0.7, sfx: 0.85, muted: false, quality: "auto", tiltBlur: true });
     expect(parseSave(null)).toEqual(save);
     expect(parseSave("")).toEqual(save);
   });
@@ -42,7 +42,7 @@ describe("sauvegarde de L'Horloger", () => {
   it("tolere un JSON abime ou un type inattendu", () => {
     expect(parseSave("{broken")).toEqual(defaultSave());
     expect(parseSave("null")).toEqual(defaultSave());
-    expect(parseSave("[1,2,3]")).toEqual(defaultSave());
+    expect(parseSave("[]")).toEqual(defaultSave());
     expect(parseSave(JSON.stringify({ version: 99, solved: ["north"] }))).toEqual(defaultSave());
   });
 
@@ -55,7 +55,31 @@ describe("sauvegarde de L'Horloger", () => {
     });
     expect(save.solved).toEqual(["north", "west"]);
     expect(save.finished).toBe(false);
-    expect(save.settings).toEqual({ music: 1, sfx: 0, muted: false, quality: "auto" });
+    expect(save.settings).toEqual({ music: 1, sfx: 0, muted: false, quality: "auto", tiltBlur: true });
+  });
+
+  it("conserve le reglage du flou de miniature et l'active par defaut sur une ancienne sauvegarde", () => {
+    const old = normalizeSave({
+      version: 1,
+      solved: [],
+      finished: false,
+      settings: { music: 0.5, sfx: 0.5, muted: false, quality: "high" },
+    });
+    expect(old.settings.tiltBlur).toBe(true);
+    const off = normalizeSave({
+      version: 1,
+      solved: [],
+      finished: false,
+      settings: { music: 0.5, sfx: 0.5, muted: false, quality: "high", tiltBlur: false },
+    });
+    expect(off.settings.tiltBlur).toBe(false);
+    const weird = normalizeSave({
+      version: 1,
+      solved: [],
+      finished: false,
+      settings: { tiltBlur: "non" },
+    });
+    expect(weird.settings.tiltBlur).toBe(true);
   });
 
   it("ajoute un quartier sans muter la sauvegarde d'origine", () => {
@@ -73,11 +97,13 @@ describe("sauvegarde de L'Horloger", () => {
       sfx: 0.5,
       muted: true,
       quality: "low",
+      tiltBlur: false,
     });
     const cleared = clearProgress(save);
     expect(cleared.solved).toEqual([]);
     expect(cleared.finished).toBe(false);
     expect(cleared.settings).toEqual(save.settings);
+    expect(cleared.settings.tiltBlur).toBe(false);
   });
 
   it("ecrit et relit une sauvegarde versionnee", () => {

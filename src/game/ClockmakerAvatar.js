@@ -3,7 +3,8 @@
 // et Sceptre-Astrolabe dont les anneaux tournent selon le flux temporel.
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp } from './Config.js';
-import { stdMat, glowMat, brassMat, shadowify, glowSprite } from './Procedural.js';
+import { stdMat, glowMat, brassMat, glowSprite, glowTexture } from './Procedural.js';
+import { compactGroupMeshes } from './merge.js';
 
 export class ClockmakerAvatar {
   constructor(scene, world) {
@@ -187,12 +188,28 @@ export class ClockmakerAvatar {
     astro.add(this.orb);
     this.orbGlow = glowSprite(0xffa845, 1.1, 0.9);
     astro.add(this.orbGlow);
-    this.light = new THREE.PointLight(0xffaa44, 3.5, 8, 2);
-    astro.add(this.light);
     scepter.add(astro);
     this.armR.add(scepter);
 
-    shadowify(this.group, true, false);
+    // Ombre douce au sol (la shadow map statique ne contient plus l'avatar).
+    const blobMat = new THREE.MeshBasicMaterial({
+      map: glowTexture(),
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    });
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.3), blobMat);
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.045;
+    blob.renderOrder = 1;
+    this.group.add(blob);
+    this.blob = blob;
+
+    // Compactage des parties rigides (tete, jambes) en couleurs de sommets.
+    compactGroupMeshes(this.head);
+    compactGroupMeshes(this.legL);
+    compactGroupMeshes(this.legR);
   }
 
   /** Centre de la bulle (poitrine). */
@@ -288,7 +305,6 @@ export class ClockmakerAvatar {
     this.rings[2].rotation.set(Math.PI / 2, 0.3, this.ringSpin * 1.8);
     this.astro.rotation.y += dt * (0.4 + flow * 2);
     const pulse = 0.5 + 0.5 * Math.sin(time * 4);
-    this.light.intensity = 3 + c * 4 + pulse * 0.6;
     this.orbGlow.scale.setScalar(1 + c * 0.7 + pulse * 0.12);
 
     // écharpe flottante

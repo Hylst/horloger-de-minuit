@@ -13,6 +13,7 @@ import { buildNorthQuarter, flatPoly } from './QuarterNorth.js';
 import { buildEastQuarter } from './QuarterEast.js';
 import { buildSouthQuarter } from './QuarterSouth.js';
 import { buildWestQuarter } from './QuarterWest.js';
+import { batchStaticSprites, compactFigure, markDynamic, mergeStaticWorld } from './merge.js';
 
 export const TITLE_LAMP = new THREE.Vector3(3.0, 0, 8.3);
 
@@ -121,6 +122,8 @@ export class VillageDioramaBuilder {
   }
   addVillager(fig, pose, phase = 0) {
     poseFigure(fig, pose);
+    markDynamic(fig);
+    compactFigure(fig, { legsAnimated: false });
     this.villagers.push({ fig, pose, phase, alive: false });
   }
   isAlive(x, z) {
@@ -168,18 +171,53 @@ export class VillageDioramaBuilder {
     this.buildFinaleFX();
     this.sleigh = new Sleigh(this.scene, this.sparks);
     this.temporal.evaluateAll(0);
-    // lampadaires dotés d'une vraie lumière ambrée
+    // Lampadaires : halo emissif et flaque de lumiere au sol, sans PointLight
+    // (les deux seules PointLights restantes sont la tour et le brasero).
     const L = [TITLE_LAMP, new THREE.Vector3(-3.0, 0, 8.3), new THREE.Vector3(-8.2, 0, -3.8), new THREE.Vector3(3.1, 0, -8.5)];
-    this.lampLights = L.map((p, i) => {
+    for (const p of L) {
       const lamp = makeLamp({ beam: true, height: 3.1 });
       lamp.position.copy(p);
       this.add(lamp);
       this.addCircle(p.x, p.z, 0.3);
-      const pl = new THREE.PointLight(0xffaa44, i === 0 ? 26 : 16, 15, 2);
-      pl.position.set(p.x, 3.4, p.z);
-      this.add(pl);
-      return pl;
+    }
+    this.buildLampPools(L);
+    // Fusion statique : tous les decors immuables par matiere, halos compris.
+    this.mergeStats = mergeStaticWorld(this.root);
+    this.spriteStats = batchStaticSprites(this.root);
+  }
+
+  buildLampPools(points) {
+    const size = 9;
+    const positions = new Float32Array(points.length * 4 * 3);
+    const uvs = new Float32Array(points.length * 4 * 2);
+    const index = [];
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      const o = i * 4;
+      const h = size / 2;
+      const y = 0.06;
+      positions.set([p.x - h, y, p.z - h, p.x + h, y, p.z - h, p.x + h, y, p.z + h, p.x - h, y, p.z + h], o * 3);
+      uvs.set([0, 0, 1, 0, 1, 1, 0, 1], o * 2);
+      index.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(index);
+    geo.computeBoundingSphere();
+    const mat = new THREE.MeshBasicMaterial({
+      map: glowTexture(),
+      color: 0xffaa44,
+      transparent: true,
+      opacity: 0.3,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
     });
+    this.lampPool = new THREE.Mesh(geo, mat);
+    this.lampPool.frustumCulled = false;
+    this.lampPool.renderOrder = 2;
+    this.root.add(this.lampPool);
   }
 
   buildSky() {
@@ -266,7 +304,7 @@ export class VillageDioramaBuilder {
     const moon = new THREE.DirectionalLight(0x6a8cff, 2.6);
     moon.position.set(-30, 42, 26);
     moon.castShadow = true;
-    moon.shadow.mapSize.set(2048, 2048);
+    moon.shadow.mapSize.set(1024, 1024);
     const sc = moon.shadow.camera;
     sc.left = -32;
     sc.right = 32;
@@ -351,6 +389,7 @@ export class VillageDioramaBuilder {
     big.position.y = -7.0;
     g.add(big);
     this.baseBigGear = big;
+    markDynamic(this.baseBigGear, ...(this.baseGears || []));
   }
 
   buildGround() {
@@ -675,8 +714,8 @@ export class VillageDioramaBuilder {
     if (this.baseGears) for (const g of this.baseGears) g.rotation.z += dt * (f.active ? 0.6 : 0) + (ctx ? ctx.flow * dt * 1.2 : 0);
     // flocons : léger scintillement
     for (const m of this.flakeMats) m.uniforms.uTime.value = time;
-    // reflets des lampes
-    for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = (i === 0 ? 26 : 16) * (0.94 + 0.06 * Math.sin(time * 3 + i * 2));
+    // flaque de lumiere des lampadaires (remplace les anciennes PointLights)
+    if (this.lampPool) this.lampPool.material.opacity = 0.29 + 0.03 * Math.sin(time * 3);
 
     // ---- fumées des cheminées après minuit ----
     if (f.active) {

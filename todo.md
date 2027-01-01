@@ -1,3 +1,14 @@
+## Performance 1.5.0 (01/01/2027)
+
+- [x] Qualite Basse en rendu direct (sans composer, MSAA, bloom, flou ni ombres), pixel ratio 1.
+- [x] Qualite Haute allegee : MSAA 2x, pixel ratio 1,25, flou 8 taps fixe, ombres statiques 1024.
+- [x] Fusion statique par matiere, compaction des figures et groupes mobiles, halos statiques regroupes.
+- [x] Deux PointLights maximum : halos, emissif et flaques au sol pour les lampadaires, l'avatar et le sablier.
+- [x] Mode Auto adaptatif aux FPS reels et bascule de qualite a chaud sans rechargement.
+- [x] Reglage « Flou de miniature » desactivable et persiste, ecran de chargement, compteur de perf en `?debug`.
+- [x] 39 tests Vitest et 18 parcours Playwright (dont 3 dedies performance, flou et chargement).
+- [ ] Validation sur smartphone Android reel et test de l'adaptation Auto sur appareil lent.
+
 ## Confort et lisibilité 1.4.0 (30/12/2026)
 
 - [x] Déplacements ZQSD/WASD par codes physiques et caméra A/E ou Q/E selon le clavier.

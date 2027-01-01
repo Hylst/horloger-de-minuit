@@ -7,6 +7,7 @@ import { stdMat, glowMat, brassMat, shadowify, stripeTexture, cobbleTexture, glo
 import { makeFigure, poseFigure, makeCat, makeGiftBox } from './Characters.js';
 import { makeChalet, makeCrateStack, makeBarrel, makeLamp } from './Architecture.js';
 import { flatPoly } from './QuarterNorth.js';
+import { compactGroupMeshes, markDynamic } from './merge.js';
 
 const AW_X0 = 14.2; // bord extérieur du store
 const AW_X1 = 16.2; // mur de la boulangerie
@@ -28,53 +29,64 @@ const GIFTS = [
   { x: 14.65, z: 2.4, Y0: 6.8, tHit: 0.58, t0: 0.49, color: 0x2f62c4, ribbon: 0xf2c14e },
 ];
 
-function catAt(t) {
-  const S = new THREE.Vector3(12.1, 1.22, 0.1);
-  const H = new THREE.Vector3(14.75, 2.22, 0.0);
-  const R = new THREE.Vector3(17.1, 3.85, -2.3);
-  const p = new THREE.Vector3();
+const _catS = new THREE.Vector3(12.1, 1.22, 0.1);
+const _catH = new THREE.Vector3(14.75, 2.22, 0.0);
+const _catR = new THREE.Vector3(17.1, 3.85, -2.3);
+const _catP = new THREE.Vector3();
+const _catNext = new THREE.Vector3();
+const _catPrev = new THREE.Vector3();
+const _catDelta = new THREE.Vector3();
+const _giftPos = new THREE.Vector3();
+
+function catAt(t, out = _catP) {
   let u;
   if (t < 0.5) {
     u = t / 0.5;
-    p.lerpVectors(S, H, u);
-    p.y += 4 * 1.3 * u * (1 - u);
+    out.lerpVectors(_catS, _catH, u);
+    out.y += 4 * 1.3 * u * (1 - u);
   } else {
     u = (t - 0.5) / 0.5;
     const s = u * u * (3 - 2 * u);
-    p.lerpVectors(H, R, s);
-    p.y += 4 * 2.2 * u * (1 - u);
+    out.lerpVectors(_catH, _catR, s);
+    out.y += 4 * 2.2 * u * (1 - u);
   }
-  return p;
+  return out;
 }
 
 function giftAt(t, c, cat) {
   const hitY = awningY(c.x) + 0.27;
   if (t < c.tHit) {
     const f = t / c.tHit;
-    return { pos: new THREE.Vector3(c.x, c.Y0 - (c.Y0 - hitY) * f * f, c.z), k: 0, u: 0, delivered: false, fall: true };
+    return { pos: _giftPos.set(c.x, c.Y0 - (c.Y0 - hitY) * f * f, c.z), k: 0, u: 0, delivered: false, fall: true };
   }
   const k = cat ? cat.k : 0;
   const u = (t - c.tHit) / (1 - c.tHit);
   const dx = (CHIMNEY.x - c.x) * k;
   const dz = (CHIMNEY.z - c.z) * k;
   const vy = (CHIMNEY.y - hitY + G) * (0.12 + 0.88 * k);
-  const at = (uu) => new THREE.Vector3(c.x + dx * uu, hitY + vy * uu - G * uu * uu, c.z + dz * uu);
-  let pos = at(u);
+  const x0 = c.x;
+  const z0 = c.z;
+  let px = x0 + dx * u;
+  let py = hitY + vy * u - G * u * u;
+  let pz = z0 + dz * u;
   if (k < 0.999) {
     for (let s = 1; s <= 40; s++) {
       const uu = (u * s) / 40;
-      const p = at(uu);
-      const fl = floorY(p.x, p.z) + 0.27;
-      if (p.y < fl) {
-        p.y = fl;
-        pos = p;
+      const ax = x0 + dx * uu;
+      const ay = hitY + vy * uu - G * uu * uu;
+      const az = z0 + dz * uu;
+      const fl = floorY(ax, az) + 0.27;
+      if (ay < fl) {
+        px = ax;
+        py = fl;
+        pz = az;
         break;
       }
     }
   } else {
-    pos.x = c.x + dx * u;
+    px = x0 + dx * u;
   }
-  return { pos, k, u, delivered: k >= 0.999 && t >= 0.985, fall: false };
+  return { pos: _giftPos.set(px, py, pz), k, u, delivered: k >= 0.999 && t >= 0.985, fall: false };
 }
 
 export function buildEastQuarter(world) {
@@ -157,6 +169,7 @@ export function buildEastQuarter(world) {
   const chimGlow = glowSprite(0xffaa44, 2.4, 0.0);
   chimGlow.position.set(CHIMNEY.x, CHIMNEY.y + 0.3, CHIMNEY.z);
   root.add(chimGlow);
+  markDynamic(chimGlow);
   world.chimneys.push(new THREE.Vector3(CHIMNEY.x, CHIMNEY.y + 0.2, CHIMNEY.z));
 
   // ---------- store rayé (trampoline) ----------
@@ -175,6 +188,7 @@ export function buildEastQuarter(world) {
   awning.castShadow = true;
   awning.receiveShadow = true;
   root.add(awning);
+  markDynamic(awning);
   let lastDip = -1;
   const shapeAwning = (dip) => {
     if (Math.abs(dip - lastDip) < 0.002) return;
@@ -252,6 +266,8 @@ export function buildEastQuarter(world) {
   // ---------- chat & cadeaux ----------
   const cat = makeCat();
   root.add(cat);
+  markDynamic(cat);
+  compactGroupMeshes(cat);
   const catEnt = new TemporalEntity({
     id: 'catAwning',
     label: 'Chat & Store',
@@ -268,12 +284,11 @@ export function buildEastQuarter(world) {
     apply: (s, e) => {
       shapeAwning(s.dip);
       awMat.emissiveIntensity = s.power * 0.5;
-      const p = s.pos.clone();
-      p.y -= s.dip * 0.28 * (e.t > 0.42 && e.t < 0.58 ? 1 : 0);
-      cat.position.copy(p);
-      const nxt = catAt(Math.min(1, e.t + 0.02));
-      const prv = catAt(Math.max(0, e.t - 0.02));
-      const d = nxt.clone().sub(prv);
+      cat.position.copy(s.pos);
+      cat.position.y -= s.dip * 0.28 * (e.t > 0.42 && e.t < 0.58 ? 1 : 0);
+      const nxt = catAt(Math.min(1, e.t + 0.02), _catNext);
+      const prv = catAt(Math.max(0, e.t - 0.02), _catPrev);
+      const d = _catDelta.subVectors(nxt, prv);
       if (d.lengthSq() > 1e-6) {
         cat.rotation.y = Math.atan2(d.x, d.z);
         cat.rotation.x = -Math.atan2(d.y, Math.hypot(d.x, d.z)) * 0.7;
@@ -286,6 +301,8 @@ export function buildEastQuarter(world) {
   const gifts = GIFTS.map((c, i) => {
     const mesh = makeGiftBox(c.color, c.ribbon, 0.54);
     root.add(mesh);
+    markDynamic(mesh);
+    compactGroupMeshes(mesh);
     const ent = new TemporalEntity({
       id: 'gift' + (i + 1),
       label: 'Cadeau ' + (i + 1),

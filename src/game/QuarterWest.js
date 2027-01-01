@@ -6,6 +6,7 @@ import { TemporalEntity } from './TemporalCausalityEngine.js';
 import { stdMat, glowMat, brassMat, bellGeometry, gearGeometry, shadowify, glowSprite } from './Procedural.js';
 import { makeFigure } from './Characters.js';
 import { makeFir, makeBench, makeLamp } from './Architecture.js';
+import { markDynamic } from './merge.js';
 
 const K = new THREE.Vector3(-13.5, 0, 0);
 const COLS = [QUARTER_COLORS.blue, QUARTER_COLORS.gold, QUARTER_COLORS.red];
@@ -21,6 +22,8 @@ const symbolGeometry = (i, scale = 1) => {
 const ANGLES = [(150 * Math.PI) / 180, (-90 * Math.PI) / 180, (30 * Math.PI) / 180];
 const T0 = [0.44, 0.47, 0.41];
 
+const _autoPos = new THREE.Vector3();
+
 function autoState(t) {
   let a;
   if (t < 0.46) a = 1;
@@ -32,7 +35,7 @@ function autoState(t) {
     a = 0.35 * Math.sin(u * Math.PI * 0.5);
   } else a = 0.35 + (0.65 * (t - 0.56)) / 0.44;
   const ring = t >= 0.5 ? (t - 0.5) / 0.5 : 0;
-  return { hammer: a, ring, struck: t >= 0.5, pos: new THREE.Vector3() };
+  return { hammer: a, ring, struck: t >= 0.5, pos: _autoPos };
 }
 
 export function buildWestQuarter(world) {
@@ -94,6 +97,10 @@ export function buildWestQuarter(world) {
   world.addCircle(K.x, K.z, 0.5);
   const gems = [];
   const lamps = [];
+  // Temoins du cadran : un materiau partage par couleur (mis a jour ensemble).
+  const lampMats = [0, 1, 2].map(
+    () => new THREE.MeshStandardMaterial({ color: 0x444455, emissive: 0x444455, emissiveIntensity: 0.2 })
+  );
   for (const side of [1, -1]) {
     const board = new THREE.Group();
     board.position.set(K.x, 1.45, K.z + side * 0.12);
@@ -107,7 +114,7 @@ export function buildWestQuarter(world) {
       g.position.set(x, 0.07, 0.1);
       const bez = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 6, 16), brassMat());
       bez.position.set(x, 0.07, 0.08);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0x444455, emissive: 0x444455, emissiveIntensity: 0.2 }));
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), lampMats[i]);
       lamp.position.set(x, -0.22, 0.09);
       board.add(g, bez, lamp);
       gems.push({ mesh: g, i });
@@ -125,6 +132,7 @@ export function buildWestQuarter(world) {
   const dialGlow = glowSprite(0xffcf80, 2.6, 0.35);
   dialGlow.position.set(K.x, 1.6, K.z);
   root.add(dialGlow);
+  markDynamic(dialGlow);
 
   // ---------- automates ----------
   const autos = [];
@@ -241,6 +249,7 @@ export function buildWestQuarter(world) {
     g.add(dial);
     shadowify(g, true, false);
     root.add(g);
+    markDynamic(pivot, hand, bell, clapper, gearBack, ...ringMeshes, bellGlow);
     world.addCircle(ax, az, 0.62);
 
     const ent = new TemporalEntity({

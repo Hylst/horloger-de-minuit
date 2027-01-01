@@ -1,3 +1,14 @@
+## Version 1.5.0
+
+- ✅ Qualite Basse en rendu direct : 114 i/s en 1440 x 900 sur iGPU Intel UHD (contre 28 i/s en 1.4.0)
+- ✅ Qualite Haute allegee (MSAA 2x, pixel ratio 1,25, flou 8 echantillons, ombres statiques 1024) : environ 40 i/s en 1440 x 900
+- ✅ Fusion statique du diorama, compaction des figures et regroupement des halos : 459 maillages, environ 345 appels de dessin par image
+- ✅ Deux PointLights seulement (tour et brasero), lampadaires en emissif et flaques de lumiere au sol
+- ✅ Mode Auto adaptatif aux FPS reels et changement de qualite a chaud fiabilise
+- ✅ Reglage « Flou de miniature » desactivable et persiste
+- ✅ Ecran de chargement et compteur de performance dans `?debug`
+- ✅ 39 tests Vitest et 18 parcours Playwright
+
 # Fonctionnalités de L'Horloger de Minuit
 
 ## Version 1.4.0
@@ -30,7 +41,7 @@
 - **Audio procédural Web Audio** : vent polaire, balancier, boîte à musique réversible, cloches, pas et validation.
 - **Interface horlogère** : montre à gousset animée, engrenages de quartiers, murmure du temps et narration contextuelle.
 - **Sauvegarde et reprise** : quartiers brisés et fin conservés dans `horloger-de-minuit-v1` (version 1, tolérante aux données abîmées), reprise au lancement, mode Minuit libre après la première fin, Revivre l'instant qui efface la progression sans toucher aux réglages.
-- **Réglages persistés** : volumes Musique et Effets séparés, sourdine, qualité graphique Auto, Basse ou Haute (pixel ratio, ombres, bloom, flou de tilt-shift), panneau nommé et fermable avec Échap.
+- **Réglages persistés** : volumes Musique et Effets séparés, sourdine, qualité graphique Auto, Basse ou Haute, flou de miniature désactivable, panneau nommé et fermable avec Échap.
 - **Audio évolutif** : la boîte à musique accélère et s'enrichit avec les sceaux brisés, une nappe d'ambiance change selon le quartier, le tout réparti entre bus Musique et Effets.
 - **Tactile** : commandes à l'écran de 48 px minimum, caméra tactile à quatre boutons de 44 px (orbite et zoom), adaptation 320 x 568 et 390 x 844, titre sans débordement.
 - **Accessibilité** : boutons nommés, panneau des objets rembobinables nommé et lisible sans couleur, aide par bouton, crédits lisibles, mouvement réduit (attribut `data-reduced-motion`, caméra de titre fixe, orbite de finale coupée, animations CSS neutralisées).

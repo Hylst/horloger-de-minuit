@@ -175,6 +175,10 @@ export class UIManager {
             <button class="hm-qbtn" data-quality="high" type="button" aria-pressed="false">Haute</button>
           </div>
         </div>
+        <label class="hm-setting hm-setting-check" for="hm-tilt-blur">
+          <span class="hm-setting-label">Flou de miniature</span>
+          <input id="hm-tilt-blur" type="checkbox" checked>
+        </label>
       </section>
       <div class="hm-bars" id="hm-bars"></div>
       <div class="hm-cutmsg" id="hm-cutmsg"></div>
@@ -210,6 +214,7 @@ export class UIManager {
       musicOut: q('hm-music-out'),
       sfx: q('hm-sfx-volume'),
       sfxOut: q('hm-sfx-out'),
+      tiltBlur: q('hm-tilt-blur'),
       qbtns: [...ui.querySelectorAll('.hm-qbtn')],
       cam: q('hm-cam'),
       camBtns: [...ui.querySelectorAll('.hm-cam-btn')],
@@ -323,12 +328,19 @@ export class UIManager {
         if (this.cb.onSettings) this.cb.onSettings({ quality });
       });
     });
+    if (this.el.tiltBlur) {
+      this.el.tiltBlur.addEventListener('change', () => {
+        const tiltBlur = this.el.tiltBlur.checked;
+        this.setSettings({ ...this.currentSettings, tiltBlur });
+        if (this.cb.onSettings) this.cb.onSettings({ tiltBlur });
+      });
+    }
     this.el.camBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         if (this.cb.onCamera) this.cb.onCamera(btn.dataset.cam);
       });
     });
-    this.currentSettings = { music: 0.7, sfx: 0.85, muted: false, quality: 'auto' };
+    this.currentSettings = { music: 0.7, sfx: 0.85, muted: false, quality: 'auto', tiltBlur: true };
   }
 
   toggleSettings(force) {
@@ -350,6 +362,7 @@ export class UIManager {
     this.el.sfx.value = String(sfx);
     this.el.sfxOut.textContent = `${sfx} %`;
     this.el.qbtns.forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.quality === this.currentSettings.quality ? 'true' : 'false'));
+    if (this.el.tiltBlur) this.el.tiltBlur.checked = this.currentSettings.tiltBlur !== false;
     this.setMuted(this.currentSettings.muted);
   }
 

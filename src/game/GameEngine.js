@@ -15,7 +15,7 @@ import { ProceduralAudioSynth } from './ProceduralAudioSynth.js';
 import { UIManager } from './UIManager.js';
 import { pointScale } from './Particles.js';
 import { clearProgress, readSave, updateSettings as patchSaveSettings, withSolved, writeSave } from './storage.js';
-import { resolveQuality } from './quality.js';
+import { QUALITY_PRESETS, AUTO_WARMUP_MS, createAutoState, feedAutoQuality, resolveQuality } from './quality.js';
 
 /* ---------- Tilt-Shift + étalonnage chaleureux + vignettage ---------- */
 const TiltShiftShader = {
@@ -44,11 +44,10 @@ const TiltShiftShader = {
       vec3 col = texture2D(tDiffuse, vUv).rgb;
       if (radius > 0.35) {
         vec3 acc = col; float ws = 1.0;
-        float rot = hash(gl_FragCoord.xy + fract(uTime) * 17.0) * 6.2831;
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 8; i++) {
           float fi = float(i);
-          float r = sqrt((fi + 0.5) / 16.0);
-          float a = fi * 2.39996 + rot;
+          float r = sqrt((fi + 0.5) / 8.0);
+          float a = fi * 2.39996;
           acc += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * r * radius * px).rgb;
           ws += 1.0;
         }
@@ -109,7 +108,17 @@ export class GameEngine {
     this.save = readSave();
     this.restored = false;
     this.blurScale = 1;
+    this.tiltBlur = this.save.settings.tiltBlur !== false;
+    this.qualitySetting = this.save.settings.quality;
+    this.usePost = true;
+    this.autoState = null;
+    this.perf = { fps: 0, frameMs: 0, drawCalls: 0, triangles: 0 };
     this.lastQuarterId = null;
+    this._desired = new THREE.Vector3();
+    this._gamePos = new THREE.Vector3();
+    this._titlePos = new THREE.Vector3();
+    this._titleTgt = new THREE.Vector3();
+    this._size = new THREE.Vector2();
     this._v = new THREE.Vector3();
     this._ray = new THREE.Raycaster();
     this._ndc = new THREE.Vector2();
@@ -133,6 +142,8 @@ export class GameEngine {
     renderer.setPixelRatio(this.pixelRatio);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.info.autoReset = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
     renderer.setClearColor(0x03050f, 1);
@@ -193,7 +204,7 @@ export class GameEngine {
     // post-traitement
     const size = new THREE.Vector2();
     renderer.getDrawingBufferSize(size);
-    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: QUALITY_PRESETS.high.msaaSamples });
     const composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.5, 0.65, 1.0);
@@ -245,11 +256,13 @@ export class GameEngine {
     const h = this.container.clientHeight || window.innerHeight;
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(this.pixelRatio);
-    this.composer.setSize(w, h);
+    if (this.quality && this.quality.post) {
+      this.composer.setPixelRatio(this.pixelRatio);
+      this.composer.setSize(w, h);
+    }
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    const size = new THREE.Vector2();
+    const size = this._size || (this._size = new THREE.Vector2());
     this.renderer.getDrawingBufferSize(size);
     pointScale.value = size.y / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     this.tilt.uniforms.uResolution.value.set(size.x, size.y);
@@ -449,25 +462,56 @@ export class GameEngine {
     writeSave(this.save);
     this.audio.setVolumes(this.save.settings.music, this.save.settings.sfx, this.save.settings.muted);
     this.ui.setSettings(this.save.settings);
+    this.tiltBlur = this.save.settings.tiltBlur !== false;
     if (this.save.settings.quality !== beforeQuality) this.applyQuality(this.save.settings.quality);
   }
 
   applyQuality(quality, resize = true) {
     const nav = typeof navigator !== 'undefined' ? navigator : {};
     const connection = nav.connection || {};
+    let coarsePointer = false;
+    try {
+      coarsePointer = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    } catch (e) {
+      void e;
+    }
     const preset = resolveQuality(quality, {
       hardwareConcurrency: nav.hardwareConcurrency,
       deviceMemory: nav.deviceMemory,
       saveData: connection.saveData,
+      coarsePointer,
     });
+    this.qualitySetting = quality;
+    this.autoState = quality === 'auto' ? createAutoState(preset.mode, AUTO_WARMUP_MS) : null;
+    this.applyPreset(preset, resize);
+  }
+
+  /** Applique un preset resolu (qualite choisie ou repli adaptatif du mode Auto). */
+  applyPreset(preset, resize = true) {
+    const prev = this.quality;
+    const shadowChanged = !prev || prev.shadows !== preset.shadows;
     this.quality = preset;
+    this.usePost = !!preset.post;
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap);
     this.blurScale = preset.blurScale;
     if (this.renderer) {
-      this.renderer.shadowMap.enabled = preset.shadows;
-      this.renderer.shadowMap.needsUpdate = true;
+      this.renderer.shadowMap.enabled = !!preset.shadows;
+      this.renderer.shadowMap.autoUpdate = false;
+      if (preset.shadows) this.renderer.shadowMap.needsUpdate = true;
     }
-    if (this.bloom) this.bloom.enabled = preset.bloom;
+    if (this.bloom) this.bloom.enabled = !!preset.bloom;
+    if (this.tilt) this.tilt.enabled = !!preset.tilt;
+    if (shadowChanged && this.scene) {
+      // Les programmes dependent de l'activation des ombres : forcer leur
+      // recompilation pour que le changement de qualite a chaud soit effectif.
+      this.scene.traverse((o) => {
+        if (!o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m) m.needsUpdate = true;
+        }
+      });
+    }
     if (resize) this.onResize();
   }
 
@@ -618,10 +662,39 @@ export class GameEngine {
   loop(now) {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.loop);
-    const dt = clamp((now - this.last) / 1000, 0, 1 / 20); // deltaTime borné
+    const rawMs = Math.max(0, now - this.last);
+    const dt = clamp(rawMs / 1000, 0, 1 / 20); // deltaTime borné
     this.last = now;
     this.update(dt);
-    this.composer.render();
+    this.processAuto(rawMs);
+    this.renderFrame();
+    const perf = this.perf;
+    perf.frameMs = perf.frameMs > 0 ? perf.frameMs * 0.9 + rawMs * 0.1 : rawMs;
+    perf.fps = perf.frameMs > 0 ? 1000 / perf.frameMs : 0;
+  }
+
+  /** Adaptation du mode Auto : deux fenetres lentes consecutives -> Basse. */
+  processAuto(frameMs) {
+    if (!this.autoState) return;
+    const result = feedAutoQuality(this.autoState, frameMs);
+    this.autoState = result.state;
+    if (result.downgraded) {
+      const mode = result.state.mode;
+      this.applyPreset({ mode, ...QUALITY_PRESETS[mode] }, true);
+    }
+  }
+
+  renderFrame() {
+    const info = this.renderer.info;
+    info.reset();
+    if (this.usePost) {
+      this.composer.render();
+    } else {
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.scene, this.camera);
+    }
+    this.perf.drawCalls = info.render.calls;
+    this.perf.triangles = info.render.triangles;
   }
 
   update(dt) {
@@ -732,7 +805,6 @@ export class GameEngine {
     // ---- caméra & rendu ----
     this.updateCamera(dt);
     this.tilt.uniforms.uTime.value = t;
-    this.world.moon.position.set(-30, 42, 26);
   }
 
   updateNarration(dt) {
@@ -795,7 +867,7 @@ export class GameEngine {
     // cible de caméra : centre du village (vue d'ensemble) → suit l'Horloger en gros plan
     const follow = smoothstep(42, 15, cam.dist);
     const av = this._v.set(this.avatar.pos.x, this.avatar.pos.y + 1.1, this.avatar.pos.z);
-    const desired = new THREE.Vector3(0, 4.0, 2.5).lerp(av, follow);
+    const desired = this._desired.set(0, 4.0, 2.5).lerp(av, follow);
     this.focusW = damp(this.focusW, state === GameState.PUZZLE_SOLVED_CUTSCENE ? 1 : 0, 3, dt);
     if (this.focusW > 0.001) desired.lerp(this.focusPos, this.focusW * 0.9);
     this.camTarget.x = damp(this.camTarget.x, desired.x, 6, dt);
@@ -803,15 +875,15 @@ export class GameEngine {
     this.camTarget.z = damp(this.camTarget.z, desired.z, 6, dt);
     const dist = lerp(cam.dist, this.focusDist, this.focusW * 0.7);
     const cp = Math.cos(cam.pitch);
-    const gamePos = new THREE.Vector3(
+    const gamePos = this._gamePos.set(
       this.camTarget.x + Math.sin(cam.yaw) * cp * dist,
       this.camTarget.y + Math.sin(cam.pitch) * dist,
       this.camTarget.z + Math.cos(cam.yaw) * cp * dist
     );
     // pose macro du titre : très bas, inclinée, flocons dans le faisceau du réverbère
     const ta = this.reducedMotion ? 0 : this.time * 0.06;
-    const titlePos = new THREE.Vector3(8.2 + Math.sin(ta) * 1.6, 2.7 + Math.sin(ta * 1.7) * 0.12, 21.5 + Math.cos(ta) * 0.7);
-    const titleTgt = new THREE.Vector3(-0.6, 5.6, 1.0);
+    const titlePos = this._titlePos.set(8.2 + Math.sin(ta) * 1.6, 2.7 + Math.sin(ta * 1.7) * 0.12, 21.5 + Math.cos(ta) * 0.7);
+    const titleTgt = this._titleTgt.set(-0.6, 5.6, 1.0);
     const pos = titlePos.lerp(gamePos, ease);
     const tgt = titleTgt.lerp(this.camTarget, ease);
     this.camera.position.copy(pos);
@@ -825,9 +897,10 @@ export class GameEngine {
       const h = this.renderer.getDrawingBufferSize(this._sz || (this._sz = new THREE.Vector2())).y;
       pointScale.value = h / (2 * Math.tan((fov * Math.PI) / 360));
     }
-    // tilt-shift : plus marqué en macro
+    // tilt-shift : plus marqué en macro ; le reglage Flou de miniature le coupe.
     const u = this.tilt.uniforms;
-    u.uBlur.value = lerp(1.35, lerp(1.25, 0.8, smoothstep(10, 52, cam.dist)), ease) * this.blurScale;
+    const blurMul = this.tiltBlur === false ? 0 : 1;
+    u.uBlur.value = lerp(1.35, lerp(1.25, 0.8, smoothstep(10, 52, cam.dist)), ease) * this.blurScale * blurMul;
     u.uFocus.value = lerp(0.46, 0.5, ease);
     u.uVignette.value = lerp(0.8, 0.6, ease);
   }

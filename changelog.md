@@ -1,3 +1,16 @@
+# Version 1.5.0 (01/01/2027)
+
+- Performance : la qualite Basse passe en rendu direct (sans EffectComposer, ni MSAA, ni bloom, ni flou de miniature, ni ombres) avec un pixel ratio de 1 ; mesure sur iGPU Intel UHD en 1440 x 900 : 8,8 ms par image (114 i/s) contre 36 ms (28 i/s) en 1.4.0.
+- Qualite Haute allegee : MSAA 2x, pixel ratio plafonne a 1,25, flou de miniature a 8 echantillons sans rotation du bruit par image, ombres statiques 1024 x 1024 mises a jour a la demande ; 24 a 25 ms par image en 1440 x 900 (40 i/s) contre 47 ms (21 i/s) en 1.4.0.
+- Fusion statique du diorama : les decors immuables sont regroupes par matiere (couleurs bakees en sommets pour les mats), les figures animees et les groupes mobiles compactes, les halos additifs statiques regroupes en un maillage ; 1 844 maillages a 459, 2 670 appels de dessin a environ 345 par image.
+- Lumieres : les quatre lampadaires, le sablier et l'avatar n'utilisent plus de PointLight (halos, emissif et flaques de lumiere au sol) ; la scene ne garde que deux PointLights (tour et brasero).
+- Mode Auto : choix prudent au depart (tactile ou appareil modeste en Basse) puis adaptation aux FPS reels ; deux fenetres lentes consecutives font passer en Basse sans changer le reglage enregistre.
+- Correction du changement de qualite a chaud : les materiaux sont recompiles quand les ombres basculent, les ombres statiques se regenerent, le composer n'est redimensionne qu'en Haute.
+- Reglage « Flou de miniature » desactivable dans le panneau Reglages, persiste dans la sauvegarde version 1 (`tiltBlur`).
+- Ecran de chargement statique pendant la construction du diorama ; compteur FPS, temps d'image, appels de dessin et triangles dans `?debug`.
+- Micro-optimisations : vecteurs reutilises dans la camera et les trajectoires, entrees temporelles mises en cache, plus d'allocation de couleur dans les traces fantomes.
+- 39 tests Vitest (dont presets, adaptation Auto, fusion, sauvegarde) et 18 parcours Playwright (dont 3 dedies a la performance, au flou de miniature et au chargement).
+
 # Version 1.4.0 (30/12/2026)
 
 - Contrôles clavier : déplacements ZQSD et WASD reconnus par la position physique des touches, caméra au clavier avec A/E sur AZERTY et Q/E sur QWERTY, sans conflit avec les déplacements. Aide et écran titre mis à jour.
